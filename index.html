@@ -189,7 +189,10 @@
       case "result": {
         const l = me.last;
         const head = l.correct ? "✅ Correct! +" + l.points : l.answered ? "❌ Not this time" : "⌛ No answer";
-        text = head + "\n" + me.score + " points · " + ordinal(me.rank) + " place";
+        const lastQuestion = state.total && state.question >= state.total;
+        text = lastQuestion
+          ? head + "\n🏆 Eyes on the screen for the winners!"            // no score or place: no podium spoiler
+          : head + "\n" + me.score + " points · " + ordinal(me.rank) + " place";
         break;
       }
       case "podium":  text = "🏆 Eyes on the screen!"; break;

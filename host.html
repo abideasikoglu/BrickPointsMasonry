@@ -29,6 +29,7 @@
   #stage { gap: 24px; align-items: flex-start; }
   #qtimer { position: fixed; top: 16px; left: 20px; font-size: 56px; font-weight: bold; }
   #qnum { text-align: center; color: #666; font-size: 26px; margin: 0 0 6px; }
+  #answered { position: fixed; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 28px; font-weight: bold; color: #444; pointer-events: none; }
   #imgCol { flex: 1; padding-top: 70px; }
   #imgCol img { width: 100%; max-height: 75vh; object-fit: contain; }
   #main { flex: 1.4; padding-top: 70px; }
@@ -95,6 +96,7 @@
   <div id="imgCol"><img id="qimg" alt=""></div>
   <div id="main"><p id="qnum"></p><h1 id="qtext"></h1><div id="opts"></div></div>
   <div id="board"><h2>Top 10</h2><div id="rows"></div></div>
+  <div id="answered"></div>
 </div>
 
 <div id="podium" class="screen">
@@ -143,7 +145,7 @@
     screen = "";
     $("controls").style.display = isHost ? "flex" : "none";
     if (!isHost) { only("login"); return; }
-    stops.push(onValue(ref(db, "players"), (s) => { players = s.val() || {}; renderPlayers(); if (screen.startsWith("revealed|")) updateBoard(); }));
+    stops.push(onValue(ref(db, "players"), (s) => { players = s.val() || {}; renderPlayers(); showAnswered(); if (screen.startsWith("revealed|")) updateBoard(); }));
     stops.push(onValue(ref(db, "state"), (s) => { state = s.val(); render(); }));
     stops.push(onValue(ref(db, "questions"), (s) => {
       questions = {};
@@ -245,7 +247,22 @@
   }
   setInterval(render, 200);
 
+  // ---------- Live "x of y answered" at the bottom of the question screen ----------
+  let ansStop = null, ansFor = null, answeredNow = 0;
+  function watchAnswers(n) {
+    if (ansFor === n) return;
+    if (ansStop) ansStop();
+    ansFor = n; answeredNow = 0; ansStop = null;
+    if (n === null) return;
+    ansStop = onValue(ref(db, "answers/" + n), (s) => { answeredNow = Object.keys(s.val() || {}).length; showAnswered(); });
+  }
+  function showAnswered() {
+    const total = Object.values(players).filter((p) => p && p.name).length;
+    $("answered").textContent = answeredNow + " of " + total + " answered";
+  }
+
   function build(key) {
+    if (!["question", "timesup", "revealed"].includes(key)) watchAnswers(null);
     if (key === "lobby") only("lobby");
     else if (key === "ready") only("getready");
     else if (key === "missing") {
@@ -261,6 +278,8 @@
     const token = screen;
     const n = state.question, q = questions[n];
     only("stage", "flex");
+    watchAnswers(n);
+    showAnswered();
     $("qnum").textContent = "Question " + n + " of " + (state.total || Object.keys(questions).length);
     $("qtext").textContent = q.text;
     $("imgCol").style.display = q.image ? "block" : "none";   // image left, question right
@@ -286,10 +305,14 @@
     if (key === "question") boardFrom = JSON.parse(JSON.stringify(players));
 
     // The leaderboard only appears with the reveal: first the old order, then names slide to their new places
-    $("board").style.display = key === "revealed" ? "block" : "none";
+    // After the LAST question there is no leaderboard, so the podium stays a surprise
+    const last = !questions[n + 1];
+    $("board").style.display = key === "revealed" && !last ? "block" : "none";
     if (key !== "revealed") return;
-    updateBoard(Object.keys(boardFrom).length ? boardFrom : players, true);
-    setTimeout(() => { if (screen === token) updateBoard(); }, 900);
+    if (!last) {
+      updateBoard(Object.keys(boardFrom).length ? boardFrom : players, true);
+      setTimeout(() => { if (screen === token) updateBoard(); }, 900);
+    }
 
     const [k, ans] = await Promise.all([get(ref(db, "answerKey/" + n)), get(ref(db, "answers/" + n))]);
     if (screen !== token) return;                                // the screen moved on while loading
