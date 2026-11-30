@@ -1,108 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join the Game</title>
 <style>
-  body { font-family: sans-serif; text-align: center; padding: 20px; }
+  body { font-family: sans-serif; text-align: center; margin: 0; padding: 16px; }
   input, button { font-size: 18px; padding: 10px; }
+  #status { font-size: 22px; font-weight: bold; margin: 16px 0; white-space: pre-line; }
+  #clock { display: none; margin: 10px auto 0; }
+  #clock svg { width: 45vw; max-width: 240px; height: auto; }
+  #buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .opt { color: white; font-size: 6vw; height: 22vh; border: none; border-radius: 12px; }
 </style>
+</head>
+<body>
 
 <h1 id="title">Join the Game</h1>
-<input id="Name" placeholder="Your name">
-<button id="Join">Join</button>
-<p id="status" style ="font-size:26px; font-weight:bold"></p>
-<div id="clock" style="display:none; text-align:center; margin-top:40px">
-  <svg viewBox="0 0 200 200" style="width:60vw; max-width:300px; height:auto">
-    <circle cx="100" cy="100" r="90" fill="none" stroke="#ddd" stroke-width="12"/>
-    <circle id="ring" cx="100" cy="100" r="90" fill="none" stroke="#4a90e2" stroke-width="12"
-            stroke-dasharray="565.5" stroke-dashoffset="0" transform="rotate(-90 100 100)"/>
-    <text id="clockText" x="100" y="120" text-anchor="middle" font-size="60">5</text>
+<div id="joinBox">
+  <input id="Name" placeholder="Your name" maxlength="30" autocomplete="off">
+  <button id="Join">Join</button>
+</div>
+<p id="status"></p>
+<div id="clock">
+  <svg viewBox="0 0 200 200">
+    <circle cx="100" cy="100" r="90" fill="none" stroke="#4a90e2" stroke-width="12"/>
+    <text id="clockText" x="100" y="120" text-anchor="middle" font-size="60"></text>
   </svg>
 </div>
-<div id="buttons" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:20px">
-</div>
+<div id="buttons"></div>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+  import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
   import { getDatabase, ref, set, onValue, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-  import { firebaseConfig, colours, shapes } from "./common.js";
+  import { firebaseConfig, colours, shapes, GET_READY, labelsFor, ordinal } from "./common.js";
+
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getDatabase(app);
+  const $ = (id) => document.getElementById(id);
+  const show = (id, on) => { $(id).style.display = on ? "block" : "none"; };
 
+  // The referee's clock, as seen from this phone
   let offset = 0;
   onValue(ref(db, ".info/serverTimeOffset"), (s) => { offset = s.val() || 0; });
-  let timer;
+  const now = () => Date.now() + offset;
 
-  let myName = ""; let myUid = "";
-  
-  document.getElementById("Join").onclick = async () => {
-    const name = document.getElementById("Name").value.trim();
+  let user = null;        // this phone's Firebase login
+  let me = null;          // my line in players: name, score, rank, last result
+  let state = null;       // what the projector is doing
+  let settings = {};      // host settings (showText)
+  let questions = {};     // questions already loaded, by number
+  let skipStart = null;   // a question that was already live when I joined
+  const answered = {};    // questions I tapped, keyed by their start time
+  let stopMe = null;
+  let screen = "";        // the screen now showing, so it is only rebuilt when it changes
+
+  onValue(ref(db, "state"), (s) => {
+    state = s.val();
+    if (!state) questions = {};                        // new session: forget old questions
+    else if (state.question) loadQuestion(state.question);
+    render();
+  });
+  onValue(ref(db, "settings"), (s) => { settings = s.val() || {}; render(); });
+
+  // NEW: Firebase remembers the anonymous login in this browser, so a refresh keeps the same ID.
+  onAuthStateChanged(auth, (u) => {
+    user = u;
+    if (stopMe) { stopMe(); stopMe = null; }
+    me = null;
+    if (u && u.isAnonymous) {
+      stopMe = onValue(ref(db, "players/" + u.uid), (s) => { me = s.val(); render(); }, () => { me = null; render(); });
+    }
+    render();
+  });
+
+  $("Join").onclick = async () => {
+    const name = $("Name").value.trim();
     if (!name) return;
-    const { user } = await signInAnonymously(auth);
-    await set(ref(db, "players/" + user.uid), { name: name, score: 0 });
-    myName = name;
-    myUid = user.uid;
-    document.getElementById("Name").style.display = "none";
-    document.getElementById("Join").style.display = "none";
-    document.getElementById("status").textContent = "You're in, " + name+ "! Wait for the host.";
+    if (user && !user.isAnonymous) {
+      alert("This browser is logged in as the host. Join from a phone or a private window.");
+      return;
+    }
+    $("Join").disabled = true;
+    try {
+      const u = user || (await signInAnonymously(auth)).user;
+      if (state && state.startedAt && now() - state.startedAt >= GET_READY * 1000) {
+        skipStart = state.startedAt;                    // late joiner: wait for the next question
+      }
+      await set(ref(db, "players/" + u.uid), { name, score: 0 });
+    } catch (e) {
+      alert("Could not join: " + e.message);
+    }
+    $("Join").disabled = false;
   };
 
-  onValue(ref(db, "state"), (snapshot) => {
-    const state = snapshot.val();
-    clearInterval(timer);
-    if (state) {
-      timer = setInterval(() => {
-        const now = Date.now() + offset;
-        const elapsed = (now - state.startedAt) / 1000;
-const left = Math.ceil(5 - elapsed);
-if (left > 0) {
-  document.getElementById("clock").style.display = "block";
-  document.getElementById("clockText").textContent = left;
-  document.getElementById("status").textContent = "Get ready, " + myName + "!";
-  document.getElementById("title").style.display = "none";
-} else {
-  clearInterval(timer);
-  document.getElementById("clock").style.display = "none";
-  showQuestion(state.question, state.startedAt);
-}
-      }, 200);
-    } else {         
-      document.getElementById("Name").style.display = "";
-      document.getElementById("Join").style.display = "";
-      document.getElementById("status").textContent = "";
-      document.getElementById("buttons").innerHTML = "";
-    }
-  });
-  async function showQuestion(n, startedAt) {
-  const q = (await get(ref(db, "questions/" + n))).val();
-  const labels = q.type === "truefalse" ? ["True", "False"]: q.options;
-  const box = document.getElementById("buttons");
-  box.innerHTML = "";
-  document.getElementById("status").textContent = q.text;
-    labels.forEach((label, i) => {
-    const b = document.createElement("button");
-    b.textContent = (q.type === "truefalse" ? "": shapes[i] + " ") + label;
-    b.style.cssText = "background:" + colours[i] + "; color:white; font-size:6vw; height:22vh; border:none; border-radius:12px";
-    b.onclick = async () => {
-      await set(ref(db, "answers/" + n + "/" + myUid), { choice: i, at: serverTimestamp() });
-      box.innerHTML = "";
-      document.getElementById("status").textContent = "Answer locked in";
-    };
-    box.appendChild(b);
-  });
+  const loading = {};
+  async function loadQuestion(n) {
+    if (loading[n] || questions[n]) return;
+    loading[n] = true;
+    try {
+      const s = await get(ref(db, "questions/" + n));
+      if (s.exists()) { questions[n] = s.val(); render(); }
+    } finally { loading[n] = false; }
+  }
 
-  document.getElementById("clock").style.display = "block";
-  clearInterval(timer);
-  timer = setInterval(() => {
-    const now = Date.now() + offset;
-    const left = Math.ceil(q.duration - (now - startedAt - 5000) / 1000);
-    if (left > 0) {
-      document.getElementById("clockText").textContent = left;
-    } else {
-      clearInterval(timer);
-      document.getElementById("clock").style.display = "none";
-      box.innerHTML = "";
-      document.getElementById("status").textContent = "Time's up!";
+  async function tap(i) {
+    const start = state.startedAt, n = state.question;
+    answered[start] = true;
+    render();
+    try {
+      await set(ref(db, "answers/" + n + "/" + user.uid), { choice: i, at: serverTimestamp() });
+    } catch (e) {
+      console.warn("Answer not accepted:", e.message);  // e.g. a second tap after a refresh
     }
-  }, 200);
-}
+  }
+
+  function render() {
+    const t = state && state.startedAt ? now() - state.startedAt : 0;
+    let key, clock = null, q = null;
+    if (!me) key = "join";
+    else if (!state) key = "wait";
+    else if (state.phase === "podium") key = "podium";
+    else if (state.phase === "final") key = "final";
+    else if (state.startedAt === skipStart) key = "late";
+    else if (t < GET_READY * 1000) { key = "ready"; clock = Math.ceil(GET_READY - t / 1000); }
+    else {
+      q = questions[state.question];
+      if (!q) { key = "loading"; loadQuestion(state.question); }
+      else {
+        const left = Math.ceil(q.duration - (t - GET_READY * 1000) / 1000);
+        if (left > 0) { key = answered[state.startedAt] ? "locked" : "question"; clock = left; }
+        else if (me.last && me.last.start === state.startedAt) key = "result";
+        else key = "timesup";
+      }
+    }
+
+    show("clock", clock !== null);
+    if (clock !== null) $("clockText").textContent = clock;
+
+    const full = [key, state && state.startedAt, state && state.step, me && me.score, me && me.rank, settings.showText].join("|");
+    if (full === screen) return;
+    screen = full;
+    build(key, q);
+  }
+
+  function build(key, q) {
+    show("title", key === "join");
+    show("joinBox", key === "join");
+    $("buttons").innerHTML = "";
+    const name = me ? me.name : "";
+    let text = "";
+    switch (key) {
+      case "join":
+        text = state && state.phase === "question" ? "A quiz is running. Join now!" : "";
+        break;
+      case "wait":    text = "You're in, " + name + "!\nWait for the host."; break;
+      case "late":    text = "You're in, " + name + "!\nYou'll play from the next question."; break;
+      case "ready":   text = "Get ready, " + name + "!"; break;
+      case "loading": text = "Loading…"; break;
+      case "question":
+        text = settings.showText === false ? "Look at the screen!" : q.text;
+        labelsFor(q).forEach((label, i) => {
+          const b = document.createElement("button");
+          b.className = "opt";
+          b.textContent = (q.type === "truefalse" ? "" : shapes[i] + "  ") + label;
+          b.style.background = colours[i];
+          b.onclick = () => tap(i);
+          $("buttons").appendChild(b);
+        });
+        break;
+      case "locked":  text = "Answer locked in ✔"; break;
+      case "timesup": text = "Time's up!\nChecking answers…"; break;
+      case "result": {
+        const l = me.last;
+        const head = l.correct ? "✅ Correct! +" + l.points : l.answered ? "❌ Not this time" : "⌛ No answer";
+        text = head + "\n" + me.score + " points · " + ordinal(me.rank) + " place";
+        break;
+      }
+      case "podium":  text = "🏆 Eyes on the screen!"; break;
+      case "final":
+        text = "Quiz finished!\n" + (me.rank ? ordinal(me.rank) + " place · " : "") + me.score + " points\nThanks for playing!";
+        break;
+    }
+    $("status").textContent = text;
+  }
+
+  setInterval(render, 200);
 </script>
+</body>
+</html>

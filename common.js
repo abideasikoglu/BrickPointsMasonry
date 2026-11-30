@@ -1,12 +1,60 @@
-export const firebaseConfig = { 
-    apiKey: "AIzaSyCrRrSj14sA6WmXGrQavmRepWCw3u1i5Qc",
-    authDomain: "brick-and-points.firebaseapp.com",
-    databaseURL: "https://brick-and-points-default-rtdb.europe-west1.firebasedatabase.app",
-    projectId: "brick-and-points",
-    storageBucket: "brick-and-points.firebasestorage.app",
-    messagingSenderId: "177218825433",
-    appId: "1:177218825433:web:290a672bb63285472322c8" 
+// Shared settings and helpers for index.html (phones), host.html (projector) and editor.html.
+// Change something here once and every page follows.
+
+export const firebaseConfig = {
+  apiKey: "AIzaSyCrRrSj14sA6WmXGrQavmRepWCw3u1i5Qc",
+  authDomain: "brick-and-points.firebaseapp.com",
+  databaseURL: "https://brick-and-points-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "brick-and-points",
+  storageBucket: "brick-and-points.firebasestorage.app",
+  messagingSenderId: "177218825433",
+  appId: "1:177218825433:web:290a672bb63285472322c8"
 };
 
 export const colours = ["#e21b3c", "#1368ce", "#d89e00", "#26890c"];
 export const shapes = ["▲", "◆", "●", "■"];
+
+export const GET_READY = 5;      // seconds of "Get ready" before the first question
+export const REVEAL_DELAY = 1.5; // seconds to wait for last-moment taps before scoring
+
+// The button labels of a question, in position order (0, 1, 2, 3).
+export function labelsFor(q) {
+  if (!q) return [];
+  if (q.type === "truefalse") return ["True", "False"];
+  const o = q.options || [];
+  return Array.isArray(o) ? o : Object.keys(o).sort((a, b) => a - b).map((k) => o[k]);
+}
+
+// The answer key as a position number. True = 0, False = 1.
+// (Also accepts an old true/false value or a "0" text, so a slip in the console can't break the reveal.)
+export function normKey(k) {
+  if (typeof k === "boolean") return k ? 0 : 1;
+  if (typeof k === "string" && k.trim() !== "") return Number(k);
+  return k;
+}
+
+// Your scoring rule: whole seconds left, rounded down, at least 1 point for a correct answer.
+export function pointsFor(correct, at, startedAt, duration) {
+  if (!correct) return 0;
+  const left = duration - (at - startedAt - GET_READY * 1000) / 1000;
+  if (left <= -REVEAL_DELAY) return 0;
+  return Math.max(1, Math.min(duration, Math.floor(left)));
+}
+
+// Players sorted by score. Equal scores share a place (1, 2, 2, 4).
+export function rankPlayers(players) {
+  const list = Object.entries(players || {})
+    .filter(([, p]) => p && p.name)
+    .map(([uid, p]) => ({ uid, name: p.name, score: p.score || 0 }));
+  list.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  list.forEach((p, i) => {
+    p.rank = i > 0 && p.score === list[i - 1].score ? list[i - 1].rank : i + 1;
+  });
+  return list;
+}
+
+// 1 → "1st", 2 → "2nd", 23 → "23rd"
+export function ordinal(n) {
+  const s = ["th", "st", "nd", "rd"], v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}

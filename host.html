@@ -1,120 +1,434 @@
-<div id="controls" style="position:fixed; bottom:20px; right:20px; z-index:10">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz – Projector</title>
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 20px; }
+  .screen { display: none; }
+  #controls { position: fixed; bottom: 16px; right: 16px; z-index: 10; display: none; gap: 8px; }
+  #controls button { font-size: 16px; padding: 8px 14px; }
+  #advance { font-weight: bold; }
+
+  #login { max-width: 320px; margin: 15vh auto; }
+  #login input, #login button { display: block; width: 100%; box-sizing: border-box; font-size: 18px; padding: 10px; margin: 8px 0; }
+
+  #lobby { text-align: center; }
+  #lobby h1 { font-size: 56px; margin: 10px 0; }
+  #qr { width: 300px; height: 300px; }
+  #players { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; font-size: 24px; }
+  #players li { background: #eee; border-radius: 8px; padding: 6px 12px; }
+  #start { font-size: 28px; padding: 12px 40px; }
+  .small { color: #666; font-size: 15px; }
+
+  #getready { text-align: center; }
+  #getready h1 { font-size: 64px; }
+  #readyNum { font-size: 220px; font-weight: bold; }
+
+  #stage { gap: 24px; align-items: flex-start; }
+  #qtimer { position: fixed; top: 16px; left: 20px; font-size: 56px; font-weight: bold; }
+  #imgCol { flex: 1; padding-top: 70px; }
+  #imgCol img { width: 100%; max-height: 75vh; object-fit: contain; }
+  #main { flex: 1.4; padding-top: 70px; }
+  #qtext { text-align: center; font-size: 48px; margin: 0 0 30px; }
+  #opts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .opt { color: white; font-size: 40px; padding: 30px; border-radius: 12px; display: flex; justify-content: space-between; }
+  .count { font-weight: bold; }
+
+  #board { width: 340px; padding-top: 70px; display: none; }
+  #board h2 { margin: 0 0 10px; }
+  #rows { position: relative; height: 540px; }
+  .row { position: absolute; left: 0; right: 0; height: 46px; display: flex; justify-content: space-between; align-items: center;
+         padding: 0 14px; background: #f1f1f1; border-radius: 8px; font-size: 22px; transition: top .8s ease, opacity .5s; }
+  #rows.still .row { transition: none; }
+
+  #podium { text-align: center; }
+  #podium h1 { font-size: 56px; }
+  .steps { display: flex; justify-content: center; align-items: flex-end; gap: 20px; margin-top: 40px; }
+  .col { width: 260px; }
+  .col .nm { font-size: 32px; font-weight: bold; margin-bottom: 10px; min-height: 40px; }
+  .blk { color: white; font-size: 72px; font-weight: bold; border-radius: 10px 10px 0 0; padding-top: 10px; }
+  .b1 { height: 300px; background: #d89e00; }
+  .b2 { height: 220px; background: #8a8f98; }
+  .b3 { height: 160px; background: #b0703c; }
+
+  #final { text-align: center; }
+  #finalList { display: inline-block; text-align: left; font-size: 36px; line-height: 1.7; list-style: none; padding: 0; }
+  #missing { font-size: 28px; text-align: center; margin-top: 20vh; }
+</style>
+</head>
+<body>
+
+<div id="controls">
+  <button id="advance" style="display:none"></button>
+  <button id="download">Download results</button>
   <button id="reset">New session</button>
 </div>
 
-<div id="lobby">
-<h1>Join the Game</h1>
-<button id="start">Start</button>
-<img id="qr" alt="QR code">
-<h2>Players: <span id="count">0</span></h2>
-<ul id="players"></ul>
+<div id="login" class="screen">
+  <h2>Host login</h2>
+  <input id="email" type="email" placeholder="Email">
+  <input id="pw" type="password" placeholder="Password">
+  <button id="loginBtn">Log in</button>
+  <p id="loginMsg"></p>
 </div>
 
-<div id="getready" style="display:none; text-align:center">
-  <h1>Get ready!</h1>
-  <div id="readyNum" style="font-size:160px">5</div>
+<div id="lobby" class="screen">
+  <h1>Join the Game</h1>
+  <img id="qr" alt="QR code">
+  <h2>Players: <span id="count">0</span></h2>
+  <ul id="players"></ul>
+  <p><button id="start">Start</button></p>
+  <p class="small">
+    <label><input type="checkbox" id="showText"> Show question text on phones</label>
+    · <a href="editor.html" target="_blank">Edit questions</a>
+    · <a href="#" id="logout">Log out</a>
+  </p>
 </div>
 
-<div id="stage" style="display:none">
-  <div id="qtimer" style="position:fixed; top:20px; left:20px; font-size:48px"></div>
-  <h1 id="qtext" style="text-align:center; font-size:48px"></h1>
-  <div id="opts" style="display:grid; grid-template-columns:1fr 1fr; gap:20px"></div>
-  <button id="next" style="display:none; font-size:24px; margin-top:20px">Next question</button>
+<div id="getready" class="screen"><h1>Get ready!</h1><div id="readyNum">5</div></div>
+
+<div id="stage" class="screen">
+  <div id="qtimer"></div>
+  <div id="imgCol"><img id="qimg" alt=""></div>
+  <div id="main"><h1 id="qtext"></h1><div id="opts"></div></div>
+  <div id="board"><h2>Top 10</h2><div id="rows"></div></div>
 </div>
+
+<div id="podium" class="screen">
+  <h1>Winners</h1>
+  <div class="steps">
+    <div class="col"><div class="nm" id="p2"></div><div class="blk b2">2</div></div>
+    <div class="col"><div class="nm" id="p1"></div><div class="blk b1">1</div></div>
+    <div class="col"><div class="nm" id="p3"></div><div class="blk b3">3</div></div>
+  </div>
+</div>
+
+<div id="final" class="screen"><h1>Final leaderboard · Top 10</h1><ul id="finalList"></ul></div>
+<div id="missing" class="screen"></div>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-  import { getDatabase, ref, onValue, remove, set, serverTimestamp, get } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-  import { firebaseConfig, colours, shapes } from "./common.js";
-  const db = getDatabase(initializeApp(firebaseConfig));
+  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+  import { getDatabase, ref, onValue, set, update, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+  import { firebaseConfig, colours, shapes, GET_READY, REVEAL_DELAY, labelsFor, normKey, pointsFor, rankPlayers } from "./common.js";
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+  const $ = (id) => document.getElementById(id);
 
   const joinUrl = "https://abideasikoglu.github.io/BrickPointsMasonry/";
-  document.getElementById("qr").src =
-    "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" + encodeURIComponent(joinUrl);
-
-  onValue(ref(db, "players"), (snapshot) => {
-    const list = document.getElementById("players");
-    list.innerHTML = "";
-    let count = 0;
-    snapshot.forEach((child) => {
-      const li = document.createElement("li");
-      li.textContent = child.val().name;
-      list.appendChild(li);
-      count++;
-    });
-    document.getElementById("count").textContent = count;
-  });
-
-  document.getElementById("reset").onclick = () => {
-    if (confirm("Clear all players, state and answers?")) {
-      remove(ref(db, "players"));
-      remove(ref(db, "state"));
-      remove(ref(db, "answers"));
-    }
-  };
-
-  document.getElementById("start").onclick = () => {
-    set(ref(db, "state"), { question: 1, startedAt: serverTimestamp() });
-  };
+  $("qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" + encodeURIComponent(joinUrl);
 
   let offset = 0;
   onValue(ref(db, ".info/serverTimeOffset"), (s) => { offset = s.val() || 0; });
-  let timer; 
-  let run = 0;
-  let current = 0;
-  const show = (id, on) => { document.getElementById(id).style.display = on ? "block": "none"; };
+  const now = () => Date.now() + offset;
 
-  onValue(ref(db, "state"), async (snap) => {
-    const state = snap.val();
-    const myRun = ++run;
-    clearInterval(timer);
-    if (!state) { show("lobby", true); show("getready", false); show("stage", false); return; }
+  let isHost = false;
+  let players = {}, state = null, questions = {}, scored = {}, settings = {};
+  let screen = "";
+  let scoring = {};
+  let stops = [];
 
-    const q = (await get(ref(db, "questions/" + state.question))).val();
-    if (myRun !== run) return;
-    current = state.question;
-    document.getElementById("next").style.display = "none";
+  const SCREENS = ["login", "lobby", "getready", "stage", "podium", "final", "missing"];
+  const only = (id, mode = "block") => SCREENS.forEach((s) => { $(s).style.display = s === id ? mode : "none"; });
 
-    show("lobby", false);
-    const labels = q.type === "truefalse" ? ["True", "False"]: q.options;
-    const opts = document.getElementById("opts");
-    opts.innerHTML = "";
-    labels.forEach((label, i) => {
-      const d = document.createElement("div");
-      d.textContent = (q.type === "truefalse" ? "" : shapes[i] + " ") + label;
-      d.style.cssText = "background:" + colours[i] + "; color:white; font-size:40px; padding:30px; border-radius:12px";
-      opts.appendChild(d);
-    });
-    document.getElementById("qtext").textContent = q.text;
-    
-    clearInterval(timer);
-    timer = setInterval(() => {
-
-      const t = (Date.now() + offset - state.startedAt) / 1000;
-      if (t < 5) {
-        show("getready", true); show("stage", false);
-        document.getElementById("readyNum").textContent = Math.ceil(5 - t);
-      } else {
-        show("getready", false); show("stage", true);
-        const left = Math.ceil(q.duration - (t - 5));
-        if (left > 0) { document.getElementById("qtimer").textContent = left; }
-        else { clearInterval(timer); document.getElementById("qtimer").textContent = "Time's up!"; document.getElementById("next").style.display = "inline-block"; setTimeout(() => reveal(state.question), 1500) }
-      }
-    }, 200);
+  // ---------- Login (NEW: the projector logs in as you, so the security rules can trust it) ----------
+  onAuthStateChanged(auth, (u) => {
+    stops.forEach((f) => f()); stops = [];
+    isHost = !!u && !u.isAnonymous;
+    screen = "";
+    $("controls").style.display = isHost ? "flex" : "none";
+    if (!isHost) { only("login"); return; }
+    stops.push(onValue(ref(db, "players"), (s) => { players = s.val() || {}; renderPlayers(); if (screen.startsWith("revealed|")) updateBoard(); }));
+    stops.push(onValue(ref(db, "state"), (s) => { state = s.val(); render(); }));
+    stops.push(onValue(ref(db, "questions"), (s) => {
+      questions = {};
+      s.forEach((c) => { questions[c.key] = c.val(); });
+      render();
+    }));
+    stops.push(onValue(ref(db, "scored"), (s) => { scored = s.val() || {}; render(); }));
+    stops.push(onValue(ref(db, "settings"), (s) => {
+      settings = s.val() || {};
+      $("showText").checked = settings.showText !== false;
+    }));
   });
-  document.getElementById("next").onclick = () => {
-  set(ref(db, "state"), { question: current + 1, startedAt: Date.now() + offset - 5000 });
-};
-  async function reveal(n) {
-  const key = (await get(ref(db, "answerKey/" + n))).val();
-    console.log("key:", key, typeof key);
-  const answers = (await get(ref(db, "answers/" + n))).val() || {};
-  const counts = [0, 0, 0, 0];
-  Object.values(answers).forEach(a => counts[a.choice]++);
-  const boxes = document.getElementById("opts").children;
-  for (let i = 0; i < boxes.length; i++) {
-    boxes[i].style.opacity = i === key ? "1": "0.3";
-    boxes[i].textContent += "  (" + counts[i] + ")";
+
+  $("loginBtn").onclick = async () => {
+    try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pw").value); }
+    catch (e) { $("loginMsg").textContent = "Login failed: " + e.code; }
+  };
+  $("logout").onclick = (e) => { e.preventDefault(); signOut(auth); };
+  $("showText").onchange = (e) => set(ref(db, "settings/showText"), e.target.checked);
+
+  // ---------- Lobby ----------
+  function renderPlayers() {
+    const list = $("players");
+    list.innerHTML = "";
+    const all = Object.values(players).filter((p) => p && p.name);
+    all.forEach((p) => {
+      const li = document.createElement("li");
+      li.textContent = p.name;
+      list.appendChild(li);
+    });
+    $("count").textContent = all.length;
   }
-}
+
+  $("start").onclick = () => {
+    if (!questions[1]) { alert("There is no question 1 yet. Add questions in the editor."); return; }
+    if (!Object.keys(players).length && !confirm("Nobody has joined yet. Start anyway?")) return;
+    set(ref(db, "state"), { phase: "question", question: 1, qid: "1", startedAt: serverTimestamp() });
+  };
+
+  // ---------- The one button that moves the quiz on ----------
+  $("advance").onclick = () => {
+    if (!state) return;
+    if (state.phase === "question") {
+      const n = state.question + 1;
+      if (questions[n]) {
+        // start time 5 s in the past, so every screen skips "Get ready"
+        set(ref(db, "state"), { phase: "question", question: n, qid: String(n), startedAt: Math.round(now()) - GET_READY * 1000 });
+      } else {
+        set(ref(db, "state"), { phase: "podium", step: 0 });
+      }
+    } else if (state.phase === "podium") {
+      if ((state.step || 0) < 3) set(ref(db, "state"), { phase: "podium", step: (state.step || 0) + 1 });
+      else set(ref(db, "state"), { phase: "final" });
+    }
+  };
+
+  function updateAdvance(key) {
+    let label = "";
+    if (key === "revealed") label = questions[state.question + 1] ? "Next question ▶" : "Show winners 🏆";
+    else if (key === "podium") label = ["Reveal 3rd place", "Reveal 2nd place", "Reveal 1st place", "Final leaderboard"][state.step || 0];
+    $("advance").style.display = label ? "" : "none";
+    $("advance").textContent = label;
+  }
+
+  // ---------- Main loop: works out which screen to show ----------
+  function render() {
+    if (!isHost) return;
+    let key;
+    if (!state) key = "lobby";
+    else if (state.phase === "podium") key = "podium";
+    else if (state.phase === "final") key = "final";
+    else {
+      const n = state.question, q = questions[n];
+      const t = now() - state.startedAt;
+      if (!q) key = "missing";
+      else if (t < GET_READY * 1000) {
+        key = "ready";
+        $("readyNum").textContent = Math.ceil(GET_READY - t / 1000);
+      } else {
+        const sinceLive = t - GET_READY * 1000;
+        const left = Math.ceil(q.duration - sinceLive / 1000);
+        if (left > 0) { key = "question"; $("qtimer").textContent = left; }
+        else {
+          key = scored[n] ? "revealed" : "timesup";
+          $("qtimer").textContent = "Time's up!";
+          if (!scored[n] && sinceLive >= (q.duration + REVEAL_DELAY) * 1000) scoreQuestion(n, state.startedAt, q.duration);
+        }
+      }
+    }
+    const full = [key, state && state.startedAt, state && state.step].join("|");
+    if (full !== screen) { screen = full; build(key); }
+    updateAdvance(key);
+  }
+  setInterval(render, 200);
+
+  function build(key) {
+    if (key === "lobby") only("lobby");
+    else if (key === "ready") only("getready");
+    else if (key === "missing") {
+      only("missing");
+      $("missing").textContent = "Question " + state.question + " does not exist. Press New session, or check the editor.";
+    }
+    else if (key === "question" || key === "timesup" || key === "revealed") buildStage(key);
+    else if (key === "podium") buildPodium();
+    else if (key === "final") buildFinal();
+  }
+
+  async function buildStage(key) {
+    const token = screen;
+    const n = state.question, q = questions[n];
+    only("stage", "flex");
+    $("qtext").textContent = q.text;
+    $("imgCol").style.display = q.image ? "block" : "none";   // image left, question right
+    if (q.image) $("qimg").src = q.image;
+
+    const opts = $("opts");
+    opts.innerHTML = "";
+    const boxes = labelsFor(q).map((label, i) => {
+      const d = document.createElement("div");
+      d.className = "opt";
+      d.style.background = colours[i];
+      const text = document.createElement("span");
+      text.textContent = (q.type === "truefalse" ? "" : shapes[i] + "  ") + label;
+      const count = document.createElement("span");
+      count.className = "count";
+      d.append(text, count);
+      opts.appendChild(d);
+      return d;
+    });
+
+    // Remember the standings before this question, so the leaderboard can slide from old to new
+    if (key === "question") boardFrom = JSON.parse(JSON.stringify(players));
+
+    // The leaderboard only appears with the reveal: first the old order, then names slide to their new places
+    $("board").style.display = key === "revealed" ? "block" : "none";
+    if (key !== "revealed") return;
+    updateBoard(Object.keys(boardFrom).length ? boardFrom : players, true);
+    setTimeout(() => { if (screen === token) updateBoard(); }, 900);
+
+    const [k, ans] = await Promise.all([get(ref(db, "answerKey/" + n)), get(ref(db, "answers/" + n))]);
+    if (screen !== token) return;                                // the screen moved on while loading
+    const right = normKey(k.val());
+    const counts = boxes.map(() => 0);
+    Object.values(ans.val() || {}).forEach((a) => { if (counts[a.choice] !== undefined) counts[a.choice]++; });
+    boxes.forEach((d, i) => {
+      d.style.opacity = i === right ? "1" : "0.3";
+      d.lastChild.textContent = counts[i];
+    });
+  }
+
+  // ---------- Scoring (runs once per question, on the projector) ----------
+  async function scoreQuestion(n, start, duration) {
+    if (scoring[start]) return;
+    scoring[start] = true;
+    try {
+      const [k, ans, pl, done] = await Promise.all([
+        get(ref(db, "answerKey/" + n)), get(ref(db, "answers/" + n)), get(ref(db, "players")), get(ref(db, "scored/" + n))
+      ]);
+      if (done.val()) return;                                    // already scored, e.g. before a reload
+      const right = normKey(k.val());
+      const answers = ans.val() || {};
+      const all = pl.val() || {};
+      const upd = {}, newScores = {};
+      for (const [uid, p] of Object.entries(all)) {
+        if (!p || !p.name) continue;
+        const a = answers[uid];
+        const correct = !!a && a.choice === right;
+        const pts = a ? pointsFor(correct, a.at, start, duration) : 0;
+        newScores[uid] = { name: p.name, score: (p.score || 0) + pts };
+        upd["players/" + uid + "/score"] = newScores[uid].score;
+        upd["players/" + uid + "/last"] = { q: n, start, answered: !!a, correct, points: pts };
+        upd["points/" + n + "/" + uid] = pts;
+      }
+      rankPlayers(newScores).forEach((p) => { upd["players/" + p.uid + "/rank"] = p.rank; });
+      upd["scored/" + n] = true;
+      await update(ref(db), upd);                                // all in one go
+    } catch (e) {
+      console.error("Scoring failed:", e);
+      scoring[start] = false;
+    }
+  }
+
+  // ---------- Top-10 leaderboard that slides ----------
+  const ROW = 54;
+  let inTop = new Set();
+  let boardFrom = {};
+  // instant = place the rows without animation (used to show the old order before the slide)
+  function updateBoard(src = players, instant = false) {
+    const top = rankPlayers(src).slice(0, 10);
+    $("rows").classList.toggle("still", instant);
+    inTop = new Set(top.map((p) => p.uid));
+    const rows = $("rows");
+    for (const r of [...rows.children]) {
+      if (!inTop.has(r.dataset.uid)) {
+        r.style.opacity = "0";
+        setTimeout(() => { if (!inTop.has(r.dataset.uid)) r.remove(); }, 600);
+      }
+    }
+    top.forEach((p, i) => {
+      let r = rows.querySelector('[data-uid="' + p.uid + '"]');
+      if (!r) {
+        r = document.createElement("div");
+        r.className = "row";
+        r.dataset.uid = p.uid;
+        r.style.top = (instant ? i : 10) * ROW + "px";
+        r.style.opacity = instant ? "1" : "0";
+        r.innerHTML = '<span class="nm"></span><span class="sc"></span>';
+        rows.appendChild(r);
+        r.getBoundingClientRect();                               // let it start from the bottom
+      }
+      r.querySelector(".nm").textContent = p.rank + ". " + p.name;
+      r.querySelector(".sc").textContent = p.score;
+      r.style.top = i * ROW + "px";
+      r.style.opacity = "1";
+    });
+  }
+
+  // ---------- Podium and final leaderboard ----------
+  function buildPodium() {
+    only("podium");
+    const r = rankPlayers(players), step = state.step || 0;
+    const put = (id, p, visible) => { $(id).textContent = visible ? (p ? p.name + " · " + p.score : "—") : "?"; };
+    put("p3", r[2], step >= 1);
+    put("p2", r[1], step >= 2);
+    put("p1", r[0], step >= 3);
+  }
+
+  function buildFinal() {
+    only("final");
+    const list = $("finalList");
+    list.innerHTML = "";
+    rankPlayers(players).slice(0, 10).forEach((p) => {
+      const li = document.createElement("li");
+      li.textContent = p.rank + ". " + p.name + " — " + p.score;
+      list.appendChild(li);
+    });
+  }
+
+  // ---------- New session, with a chance to save the results first ----------
+  $("reset").onclick = async () => {
+    if (Object.keys(players).length && confirm("Download the results before clearing?")) await downloadResults();
+    if (!confirm("Clear all players, answers and scores, and go back to the lobby?")) return;
+    await update(ref(db), { players: null, state: null, answers: null, points: null, scored: null });
+    scoring = {};
+  };
+
+  // ---------- Results spreadsheet (CSV, opens in Excel) ----------
+  $("download").onclick = () => downloadResults();
+
+  async function downloadResults() {
+    const [qs, ks, ps, as, pl] = await Promise.all(
+      ["questions", "answerKey", "points", "answers", "players"].map((p) => get(ref(db, p)))
+    );
+    const nums = [];
+    qs.forEach((c) => { nums.push(Number(c.key)); });
+    nums.sort((a, b) => a - b);
+    const qv = qs.val() || {}, kv = ks.val() || {}, pv = ps.val() || {}, av = as.val() || {};
+
+    const header = ["Name", "Total", "Rank"];
+    nums.forEach((n) => header.push("Q" + n + " answer", "Q" + n + " correct", "Q" + n + " points"));
+    const rows = [header];
+    const correctCount = nums.map(() => 0);
+
+    rankPlayers(pl.val()).forEach((p) => {
+      const row = [p.name, p.score, p.rank];
+      nums.forEach((n, j) => {
+        const a = av[n] && av[n][p.uid];
+        const ok = a ? (a.choice === normKey(kv[n]) ? 1 : 0) : "";
+        if (ok === 1) correctCount[j]++;
+        row.push(a ? (labelsFor(qv[n])[a.choice] ?? a.choice) : "", ok, pv[n] && pv[n][p.uid] !== undefined ? pv[n][p.uid] : "");
+      });
+      rows.push(row);
+    });
+    rows.push([]);
+    const summary = ["Students correct", "", ""];
+    nums.forEach((n, j) => summary.push("", correctCount[j], ""));
+    rows.push(summary);
+
+    const cell = (v) => { const s = String(v ?? ""); return /[",;\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const csv = "\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "quiz-results-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
 </script>
+</body>
+</html>
