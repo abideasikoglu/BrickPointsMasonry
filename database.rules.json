@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "config": { ".read": false, ".write": false },
+
+    "questions": { ".read": true, ".write": "auth != null && auth.uid === root.child('config/hostUid').val()" },
+    "settings":  { ".read": true, ".write": "auth != null && auth.uid === root.child('config/hostUid').val()" },
+    "state":     { ".read": true, ".write": "auth != null && auth.uid === root.child('config/hostUid').val()" },
+
+    "answerKey": { ".read": "auth != null && auth.uid === root.child('config/hostUid').val()", ".write": "auth != null && auth.uid === root.child('config/hostUid').val()" },
+    "scored":    { ".read": "auth != null && auth.uid === root.child('config/hostUid').val()", ".write": "auth != null && auth.uid === root.child('config/hostUid').val()" },
+    "points":    { ".read": "auth != null && auth.uid === root.child('config/hostUid').val()", ".write": "auth != null && auth.uid === root.child('config/hostUid').val()" },
+
+    "players": {
+      ".read": "auth != null && auth.uid === root.child('config/hostUid').val()",
+      ".write": "auth != null && auth.uid === root.child('config/hostUid').val()",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && !data.exists()",
+        ".validate": "(auth != null && auth.uid === root.child('config/hostUid').val()) || (newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 30 && newData.child('score').val() === 0)"
+      }
+    },
+
+    "answers": {
+      ".read": "auth != null && auth.uid === root.child('config/hostUid').val()",
+      ".write": "auth != null && auth.uid === root.child('config/hostUid').val()",
+      "$q": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('players/' + $uid).exists() && root.child('state/phase').val() === 'question' && root.child('state/qid').val() === $q && now >= root.child('state/startedAt').val() + 10000 && now <= root.child('state/startedAt').val() + 5000 + root.child('questions/' + $q + '/duration').val() * 1000 + 1500",
+          ".validate": "newData.hasChildren(['choice', 'at']) && newData.child('choice').isNumber() && newData.child('at').val() === now"
+        }
+      }
+    }
+  }
+}

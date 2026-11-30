@@ -16,6 +16,8 @@ export const shapes = ["▲", "◆", "●", "■"];
 
 export const GET_READY = 5;      // seconds of "Get ready" before the first question
 export const REVEAL_DELAY = 1.5; // seconds to wait for last-moment taps before scoring
+export const READ_TIME = 5;      // first seconds of each question: reading only, buttons locked
+                                 // (with a 20 s question, answering is open for 15 s, so 15 points max)
 
 // The button labels of a question, in position order (0, 1, 2, 3).
 export function labelsFor(q) {
@@ -34,11 +36,12 @@ export function normKey(k) {
 }
 
 // Your scoring rule: whole seconds left, rounded down, at least 1 point for a correct answer.
+// Answering only opens after READ_TIME, so the maximum is duration − READ_TIME (15 for a 20 s question).
 export function pointsFor(correct, at, startedAt, duration) {
   if (!correct) return 0;
   const left = duration - (at - startedAt - GET_READY * 1000) / 1000;
   if (left <= -REVEAL_DELAY) return 0;
-  return Math.max(1, Math.min(duration, Math.floor(left)));
+  return Math.max(1, Math.min(duration - READ_TIME, Math.floor(left)));
 }
 
 // Players sorted by score. Equal scores share a place (1, 2, 2, 4).

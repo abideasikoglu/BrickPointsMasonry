@@ -101,7 +101,7 @@
         <header>
           <b>Q${idx + 1}</b>
           <select class="type"><option value="multiple">Multiple choice</option><option value="truefalse">True / False</option></select>
-          <label>Seconds <input class="dur" type="number" min="5" max="120" style="width:70px"></label>
+          <label title="Includes the 5 s reading time. Max points = seconds − 5">Seconds <input class="dur" type="number" min="10" max="120" style="width:70px"></label>
           <span style="flex:1"></span>
           <button class="up" title="Move up">↑</button>
           <button class="down" title="Move down">↓</button>
@@ -167,7 +167,7 @@
     const qs = {}, keys = {};
     items.forEach((it, i) => {
       const n = i + 1;
-      const q = { type: it.type, text: it.text.trim(), duration: Math.max(5, Number(it.duration) || 20) };
+      const q = { type: it.type, text: it.text.trim(), duration: Math.max(10, Number(it.duration) || 20) };   // at least 5 s reading + 5 s answering
       if (!q.text) problems.push("Q" + n + ": the question text is empty");
       if (it.image.trim()) q.image = it.image.trim();
       if (it.type === "multiple") {

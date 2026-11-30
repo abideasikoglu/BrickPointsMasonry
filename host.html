@@ -28,6 +28,8 @@
 
   #stage { gap: 24px; align-items: flex-start; }
   #qtimer { position: fixed; top: 16px; left: 20px; font-size: 56px; font-weight: bold; }
+  #phase { position: fixed; top: 84px; left: 20px; font-size: 24px; font-weight: bold; }
+  #qnum { text-align: center; color: #666; font-size: 26px; margin: 0 0 6px; }
   #imgCol { flex: 1; padding-top: 70px; }
   #imgCol img { width: 100%; max-height: 75vh; object-fit: contain; }
   #main { flex: 1.4; padding-top: 70px; }
@@ -91,8 +93,9 @@
 
 <div id="stage" class="screen">
   <div id="qtimer"></div>
+  <div id="phase"></div>
   <div id="imgCol"><img id="qimg" alt=""></div>
-  <div id="main"><h1 id="qtext"></h1><div id="opts"></div></div>
+  <div id="main"><p id="qnum"></p><h1 id="qtext"></h1><div id="opts"></div></div>
   <div id="board"><h2>Top 10</h2><div id="rows"></div></div>
 </div>
 
@@ -112,7 +115,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
   import { getDatabase, ref, onValue, set, update, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-  import { firebaseConfig, colours, shapes, GET_READY, REVEAL_DELAY, labelsFor, normKey, pointsFor, rankPlayers } from "./common.js";
+  import { firebaseConfig, colours, shapes, GET_READY, REVEAL_DELAY, READ_TIME, labelsFor, normKey, pointsFor, rankPlayers } from "./common.js";
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -179,7 +182,7 @@
   $("start").onclick = () => {
     if (!questions[1]) { alert("There is no question 1 yet. Add questions in the editor."); return; }
     if (!Object.keys(players).length && !confirm("Nobody has joined yet. Start anyway?")) return;
-    set(ref(db, "state"), { phase: "question", question: 1, qid: "1", startedAt: serverTimestamp() });
+    set(ref(db, "state"), { phase: "question", question: 1, qid: "1", total: Object.keys(questions).length, startedAt: serverTimestamp() });
   };
 
   // ---------- The one button that moves the quiz on ----------
@@ -189,7 +192,7 @@
       const n = state.question + 1;
       if (questions[n]) {
         // start time 5 s in the past, so every screen skips "Get ready"
-        set(ref(db, "state"), { phase: "question", question: n, qid: String(n), startedAt: Math.round(now()) - GET_READY * 1000 });
+        set(ref(db, "state"), { phase: "question", question: n, qid: String(n), total: Object.keys(questions).length, startedAt: Math.round(now()) - GET_READY * 1000 });
       } else {
         set(ref(db, "state"), { phase: "podium", step: 0 });
       }
@@ -224,10 +227,17 @@
       } else {
         const sinceLive = t - GET_READY * 1000;
         const left = Math.ceil(q.duration - sinceLive / 1000);
-        if (left > 0) { key = "question"; $("qtimer").textContent = left; }
+        if (left > 0) {
+          key = "question";
+          $("qtimer").textContent = left;
+          const reading = sinceLive < READ_TIME * 1000;
+          $("phase").textContent = reading ? "📖 Read the question" : "👉 Answer now!";
+          $("phase").style.color = reading ? "#666" : "#26890c";
+        }
         else {
           key = scored[n] ? "revealed" : "timesup";
           $("qtimer").textContent = "Time's up!";
+          $("phase").textContent = "";
           if (!scored[n] && sinceLive >= (q.duration + REVEAL_DELAY) * 1000) scoreQuestion(n, state.startedAt, q.duration);
         }
       }
@@ -254,6 +264,7 @@
     const token = screen;
     const n = state.question, q = questions[n];
     only("stage", "flex");
+    $("qnum").textContent = "Question " + n + " of " + (state.total || Object.keys(questions).length);
     $("qtext").textContent = q.text;
     $("imgCol").style.display = q.image ? "block" : "none";   // image left, question right
     if (q.image) $("qimg").src = q.image;
