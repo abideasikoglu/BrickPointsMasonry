@@ -11,6 +11,9 @@ export const firebaseConfig = {
   appId: "1:177218825433:web:290a672bb63285472322c8"
 };
 
+// Credit line, shown in the lobby, on the final leaderboard and on the phone join screen
+export const CREDIT = "Brick & Points Game, prepared by Dr. Abide Aşıkoğlu for Bend & Break Masonry Workshop 2026, TU Delft.";
+
 // Answer colours from the TU Delft palette: dark blue, orange, yellow, cyan.
 // Chosen so all four stay distinct for red-green and blue-yellow colour blindness (the shapes help too).
 export const colours = ["#0C2340", "#EC6842", "#FFB81C", "#00A6D6"];
