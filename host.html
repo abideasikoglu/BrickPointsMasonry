@@ -28,7 +28,6 @@
 
   #stage { gap: 24px; align-items: flex-start; }
   #qtimer { position: fixed; top: 16px; left: 20px; font-size: 56px; font-weight: bold; }
-  #phase { position: fixed; top: 84px; left: 20px; font-size: 24px; font-weight: bold; }
   #qnum { text-align: center; color: #666; font-size: 26px; margin: 0 0 6px; }
   #imgCol { flex: 1; padding-top: 70px; }
   #imgCol img { width: 100%; max-height: 75vh; object-fit: contain; }
@@ -93,7 +92,6 @@
 
 <div id="stage" class="screen">
   <div id="qtimer"></div>
-  <div id="phase"></div>
   <div id="imgCol"><img id="qimg" alt=""></div>
   <div id="main"><p id="qnum"></p><h1 id="qtext"></h1><div id="opts"></div></div>
   <div id="board"><h2>Top 10</h2><div id="rows"></div></div>
@@ -230,15 +228,12 @@
         if (left > 0) {
           key = "question";
           $("qtimer").textContent = left;
-          const reading = sinceLive < READ_TIME * 1000;
-          $("phase").textContent = reading ? "📖 Read the question" : "👉 Answer now!";
-          $("phase").style.color = reading ? "#666" : "#26890c";
-          $("opts").style.visibility = reading ? "hidden" : "visible";   // options appear once answering opens
+          // options stay hidden during the reading time, then appear
+          $("opts").style.visibility = sinceLive < READ_TIME * 1000 ? "hidden" : "visible";
         }
         else {
           key = scored[n] ? "revealed" : "timesup";
           $("qtimer").textContent = "Time's up!";
-          $("phase").textContent = "";
           $("opts").style.visibility = "visible";
           if (!scored[n] && sinceLive >= (q.duration + REVEAL_DELAY) * 1000) scoreQuestion(n, state.startedAt, q.duration);
         }
@@ -273,6 +268,7 @@
 
     const opts = $("opts");
     opts.innerHTML = "";
+    if (key === "question" && now() - state.startedAt < (GET_READY + READ_TIME) * 1000) opts.style.visibility = "hidden";
     const boxes = labelsFor(q).map((label, i) => {
       const d = document.createElement("div");
       d.className = "opt";

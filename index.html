@@ -172,8 +172,7 @@
       case "reading":
       case "question": {
         const reading = key === "reading";
-        text = (settings.showText === false ? "Look at the screen!" : q.text)
-             + (reading ? "\n📖 Read the question…" : "\n👉 Answer now!");
+        text = settings.showText === false ? "Look at the screen!" : q.text;
         if (reading) break;                     // options only appear once answering opens
         labelsFor(q).forEach((label, i) => {
           const b = document.createElement("button");
