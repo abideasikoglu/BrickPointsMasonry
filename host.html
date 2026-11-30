@@ -8,7 +8,7 @@
 <style>
   body { padding: 28px 36px; }
   .screen { display: none; }
-  h1.big { font-size: 64px; text-align: center; margin: 4px 0 20px; }
+  h1.big { font-size: 60px; text-align: center; margin: 0 0 16px; }
 
   /* host controls, bottom right */
   #controls { position: fixed; bottom: 18px; right: 18px; z-index: 10; display: none; gap: 10px; }
@@ -21,23 +21,23 @@
   /* lobby */
   #lobby { text-align: center; }
   .lobbyTop { display: flex; justify-content: center; align-items: stretch; gap: 32px; flex-wrap: wrap; }
-  .qrCard { padding: 22px 26px 16px; }
-  #qr { width: 280px; height: auto; image-rendering: pixelated; display: block; margin: 0 auto; }
+  .qrCard { padding: 18px 24px 14px; }
+  #qr { width: 230px; height: auto; image-rendering: pixelated; display: block; margin: 0 auto; }
   #qrFail { color: var(--red); font-size: 20px; max-width: 280px; }
-  #joinLink { display: inline-block; margin: 12px 0 0; font-size: 34px; font-weight: 900; background: var(--cyan);
+  #joinLink { display: inline-block; margin: 10px 0 0; font-size: 34px; font-weight: 900; background: var(--cyan);
               color: var(--ink); border-radius: 14px; padding: 4px 18px; }
-  .rules { text-align: left; max-width: 600px; font-size: 22px; padding: 22px 30px; }
+  .rules { text-align: left; max-width: 600px; font-size: 20px; padding: 18px 28px; }
   .rules h2 { font-size: 30px; color: var(--cyan); }
   .rules ol { margin: 10px 0 0; padding-left: 1.3em; }
-  .rules li { margin: 9px 0; }
+  .rules li { margin: 6px 0; }
   .rules b { font-weight: 900; }
-  .playersHead { margin: 26px 0 10px; font-size: 32px; }
+  .playersHead { margin: 16px 0 8px; font-size: 30px; }
   #count { display: inline-block; min-width: 1.6em; background: var(--yellow); border-radius: 999px; padding: 0 .4em; }
   #players { list-style: none; padding: 0; margin: 0 auto; max-width: 1400px; display: flex; flex-wrap: wrap; gap: 10px;
              justify-content: center; font-size: 24px; font-weight: 800; }
   #players li { background: var(--card); border-radius: 999px; padding: 6px 18px; box-shadow: var(--lift); cursor: pointer; }
   #players li:hover { background: #FBD9D6; text-decoration: line-through; }
-  #start { font-size: 34px; padding: 14px 64px; margin-top: 22px; }
+  #start { font-size: 32px; padding: 12px 60px; margin-top: 10px; }
   .small { color: var(--muted); font-size: 15px; }
   .small a { color: var(--muted); }
   #fbCount { margin-top: 28px; font-size: 26px; }
@@ -144,7 +144,8 @@
   <h2 class="playersHead">Players <span id="count">0</span></h2>
   <ul id="players"></ul>
   <p class="small" id="kickHint">Click a name to remove that player.</p>
-  <p><button id="start" class="btn">Start ▶</button></p>
+  <p style="margin:0"><button id="start" class="btn">Start ▶</button></p>
+  <p class="credit"></p>
   <p class="small">
     <label><input type="checkbox" id="showText"> Show question text on phones</label>
     · <a href="editor.html" target="_blank">Edit questions</a>
@@ -175,6 +176,7 @@
   <h1 class="big">Final leaderboard</h1>
   <ul id="finalList" class="card"></ul>
   <p id="fbCount"></p>
+  <p class="credit"></p>
 </div>
 <div id="missing" class="screen"></div>
 <canvas id="confetti"></canvas>
@@ -183,7 +185,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
   import { getDatabase, ref, onValue, set, update, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-  import { firebaseConfig, colours, textOn, shapes, GET_READY, REVEAL_DELAY, READ_TIME, labelsFor, normKey, pointsFor, rankPlayers } from "./common.js";
+  import { firebaseConfig, CREDIT, colours, textOn, shapes, GET_READY, REVEAL_DELAY, READ_TIME, labelsFor, normKey, pointsFor, rankPlayers } from "./common.js";
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -193,6 +195,7 @@
   // University short link and its QR code (images/qr.png in the repository); no outside QR service needed
   const joinUrl = "https://edu.nl/jmc76";   // redirects to https://abideasikoglu.github.io/BrickPointsMasonry/
   $("qr").src = "images/qr.png";
+  document.querySelectorAll(".credit").forEach((el) => { el.textContent = CREDIT; });
 
   let offset = 0;
   onValue(ref(db, ".info/serverTimeOffset"), (s) => { offset = s.val() || 0; });

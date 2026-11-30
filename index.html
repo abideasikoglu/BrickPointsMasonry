@@ -41,6 +41,7 @@
   <input id="Name" type="text" placeholder="Your name" maxlength="30" autocomplete="off">
   <button id="Join" class="btn">Join ▶</button>
 </div>
+<p id="credit" class="credit"></p>
 <p id="qnum"></p>
 <p id="status"></p>
 <div id="clock">
@@ -63,13 +64,14 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
   import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
   import { getDatabase, ref, set, onValue, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-  import { firebaseConfig, colours, textOn, shapes, GET_READY, READ_TIME, labelsFor, ordinal } from "./common.js";
+  import { firebaseConfig, CREDIT, colours, textOn, shapes, GET_READY, READ_TIME, labelsFor, ordinal } from "./common.js";
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getDatabase(app);
   const $ = (id) => document.getElementById(id);
   const show = (id, on) => { $(id).style.display = on ? "block" : "none"; };
+  $("credit").textContent = CREDIT;
 
   // The referee's clock, as seen from this phone
   let offset = 0;
@@ -186,6 +188,7 @@
 
   function build(key, q) {
     show("title", key === "join");
+    show("credit", key === "join");
     show("joinBox", key === "join");
     $("buttons").innerHTML = "";
     const name = me ? me.name : "";

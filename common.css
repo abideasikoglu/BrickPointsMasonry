@@ -65,6 +65,10 @@ input:focus, textarea:focus, select:focus { border-color: var(--cyan); }
 
 .pill { display: inline-block; background: var(--card); border-radius: 999px; padding: 6px 18px; box-shadow: var(--lift); font-weight: 800; }
 
+.credit { position: fixed; left: 0; right: 0; bottom: 12px; margin: 0; padding: 0 16px; color: var(--muted);
+          font-size: 14px; font-weight: 700; text-align: center; pointer-events: none; z-index: 5; }
+@media (min-width: 900px) { .credit { padding: 0 380px; } }   /* centred, and clear of the host buttons at the bottom right */
+
 @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
 @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 .pop { animation: pop .45s cubic-bezier(.2, .9, .3, 1.3) both; }
