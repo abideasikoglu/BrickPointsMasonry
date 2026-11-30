@@ -2,7 +2,7 @@
 
 **Brick & Points Game**, prepared by **Dr. Abide Aşıkoğlu** for **Bend & Break Masonry Workshop 2026, TU Delft**.
 
-A live, Kahoot-style lecture quiz: questions on the projector, students answer on their phones, and the fastest correct answers score the most points. A live leaderboard after each question, a podium with confetti at the end, and anonymous feedback from students.
+A live, lecture quiz: questions on the projector, students answer on their phones, and the fastest correct answers score the most points. A live leaderboard after each question, a podium with confetti at the end, and anonymous feedback from students.
 
 ## Pages
 | Page | Who | What |
