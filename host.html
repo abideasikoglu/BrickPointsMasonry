@@ -4,94 +4,133 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quiz – Projector</title>
+<link rel="stylesheet" href="common.css">
 <style>
-  body { font-family: sans-serif; margin: 0; padding: 20px; }
+  body { padding: 28px 36px; }
   .screen { display: none; }
-  #controls { position: fixed; bottom: 16px; right: 16px; z-index: 10; display: none; gap: 8px; }
-  #controls button { font-size: 16px; padding: 8px 14px; }
-  #advance { font-weight: bold; }
+  h1.big { font-size: 64px; text-align: center; margin: 4px 0 20px; }
 
-  #login { max-width: 320px; margin: 15vh auto; }
-  #login input, #login button { display: block; width: 100%; box-sizing: border-box; font-size: 18px; padding: 10px; margin: 8px 0; }
+  /* host controls, bottom right */
+  #controls { position: fixed; bottom: 18px; right: 18px; z-index: 10; display: none; gap: 10px; }
+  #controls .btn { font-size: 16px; padding: 9px 16px; }
+  #advance { font-size: 20px !important; padding: 12px 22px !important; }
 
+  #login { max-width: 380px; margin: 14vh auto; padding: 30px; }
+  #login input, #login button { display: block; width: 100%; font-size: 18px; margin: 10px 0; }
+
+  /* lobby */
   #lobby { text-align: center; }
-  #lobby h1 { font-size: 56px; margin: 10px 0; }
-  #qr { width: 320px; height: auto; image-rendering: pixelated; }
-  #players { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; font-size: 24px; }
-  #players li { background: #eee; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
-  #players li:hover { background: #fbd5d5; text-decoration: line-through; }
-  .lobbyTop { display: flex; justify-content: center; align-items: flex-start; gap: 40px; flex-wrap: wrap; }
-  #joinLink { font-size: 26px; font-weight: bold; margin: 6px 0; word-break: break-all; max-width: 420px; }
-  #qrFail { color: #b00020; font-size: 20px; }
-  .rules { text-align: left; max-width: 560px; font-size: 22px; background: #f6f6f6; border-radius: 12px; padding: 8px 24px 12px; }
-  .rules li { margin: 8px 0; }
-  #fbCount { font-size: 26px; color: #444; margin-top: 30px; }
-  #start { font-size: 28px; padding: 12px 40px; }
-  .small { color: #666; font-size: 15px; }
+  .lobbyTop { display: flex; justify-content: center; align-items: stretch; gap: 32px; flex-wrap: wrap; }
+  .qrCard { padding: 22px 26px 16px; }
+  #qr { width: 280px; height: auto; image-rendering: pixelated; display: block; margin: 0 auto; }
+  #qrFail { color: var(--red); font-size: 20px; max-width: 280px; }
+  #joinLink { display: inline-block; margin: 12px 0 0; font-size: 34px; font-weight: 900; background: var(--cyan);
+              color: var(--ink); border-radius: 14px; padding: 4px 18px; }
+  .rules { text-align: left; max-width: 600px; font-size: 22px; padding: 22px 30px; }
+  .rules h2 { font-size: 30px; color: var(--cyan); }
+  .rules ol { margin: 10px 0 0; padding-left: 1.3em; }
+  .rules li { margin: 9px 0; }
+  .rules b { font-weight: 900; }
+  .playersHead { margin: 26px 0 10px; font-size: 32px; }
+  #count { display: inline-block; min-width: 1.6em; background: var(--yellow); border-radius: 999px; padding: 0 .4em; }
+  #players { list-style: none; padding: 0; margin: 0 auto; max-width: 1400px; display: flex; flex-wrap: wrap; gap: 10px;
+             justify-content: center; font-size: 24px; font-weight: 800; }
+  #players li { background: var(--card); border-radius: 999px; padding: 6px 18px; box-shadow: var(--lift); cursor: pointer; }
+  #players li:hover { background: #FBD9D6; text-decoration: line-through; }
+  #start { font-size: 34px; padding: 14px 64px; margin-top: 22px; }
+  .small { color: var(--muted); font-size: 15px; }
+  .small a { color: var(--muted); }
+  #fbCount { margin-top: 28px; font-size: 26px; }
 
-  #getready { text-align: center; }
-  #getready h1 { font-size: 64px; }
-  #readyNum { font-size: 220px; font-weight: bold; }
+  /* get ready */
+  #getready { text-align: center; padding-top: 8vh; }
+  #readyNum { width: 300px; height: 300px; margin: 30px auto 0; border-radius: 50%; background: var(--cyan);
+              display: grid; place-items: center; font-size: 170px; font-weight: 900; box-shadow: 0 10px 0 #007A9E;
+              animation: pulse 1s ease-in-out infinite; }
 
-  #stage { gap: 24px; align-items: flex-start; }
-  #qtimer { position: fixed; top: 16px; left: 20px; font-size: 56px; font-weight: bold; }
-  #qnum { text-align: center; color: #666; font-size: 26px; margin: 0 0 6px; }
-  #answered { position: fixed; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 28px; font-weight: bold; color: #444; pointer-events: none; }
-  #imgCol { flex: 1; padding-top: 70px; }
-  #imgCol img { width: 100%; max-height: 75vh; object-fit: contain; }
-  #main { flex: 1.4; padding-top: 70px; }
-  #qtext { text-align: center; font-size: 48px; margin: 0 0 30px; }
-  #opts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  .opt { color: white; font-size: 40px; padding: 30px; border-radius: 12px; display: flex; justify-content: space-between; }
-  .count { font-weight: bold; }
+  /* question */
+  #stage { gap: 28px; align-items: flex-start; }
+  #qtimer { position: fixed; top: 24px; left: 30px; min-width: 96px; height: 96px; padding: 0 20px; border-radius: 48px;
+            background: var(--card); border: 6px solid var(--cyan); display: grid; place-items: center;
+            font-size: 48px; font-weight: 900; box-shadow: var(--lift); }
+  #qtimer.low { border-color: var(--orange); color: var(--orange); }
+  #qtimer.over { font-size: 32px; border-color: var(--ink); }
+  #imgCol { flex: 1; padding-top: 106px; }
+  #imgCol img { width: 100%; max-height: 72vh; object-fit: contain; border-radius: var(--radius); background: var(--card); box-shadow: var(--lift); }
+  #main { flex: 1.4; padding-top: 0; }
+  #qnum { height: 96px; margin: -4px 0 14px; display: flex; align-items: center; justify-content: center; }
+  #qnum span { color: var(--muted); }
+  #qtext { text-align: center; font-size: 50px; line-height: 1.2; margin: 0 0 30px; padding: 30px 36px; }
+  #opts { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  #opts .opt { font-size: 42px; padding: 26px 28px; min-height: 160px; }
+  #opts .opt { position: relative; }
+  #opts .opt.wrong { transform: scale(.97); }
+  #opts .opt.wrong::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(238,244,247,.78); }
+  #opts .opt.right { box-shadow: 0 0 0 8px var(--green), 0 6px 0 rgba(12,35,64,.22); }
+  #answered { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); font-size: 26px; pointer-events: none; }
 
-  #board { width: 340px; padding-top: 70px; display: none; }
-  #board h2 { margin: 0 0 10px; }
-  #rows { position: relative; height: 540px; }
-  .row { position: absolute; left: 0; right: 0; height: 46px; display: flex; justify-content: space-between; align-items: center;
-         padding: 0 14px; background: #f1f1f1; border-radius: 8px; font-size: 22px; transition: top .8s ease, opacity .5s; }
+  /* top-10 leaderboard beside the options */
+  #board { width: 360px; margin-top: 106px; padding: 20px 18px; display: none; }
+  #board h2 { font-size: 28px; margin: 0 0 12px; color: var(--cyan); }
+  #rows { position: relative; height: 560px; }
+  .row { position: absolute; left: 0; right: 0; height: 48px; display: flex; justify-content: space-between; align-items: center;
+         padding: 0 16px; background: var(--bg); border-radius: 12px; font-size: 22px; font-weight: 800;
+         transition: top .8s cubic-bezier(.3,1.2,.5,1), opacity .5s; }
+  .row.r1 { background: var(--yellow); } .row.r2 { background: #D9E7EE; } .row.r3 { background: #F6C3B2; }
+  .row .sc { font-weight: 900; }
   #rows.still .row { transition: none; }
 
-  #podium { text-align: center; }
-  #podium h1 { font-size: 56px; }
-  .steps { display: flex; justify-content: center; align-items: flex-end; gap: 20px; margin-top: 40px; }
-  .col { width: 260px; }
-  .col .nm { font-size: 32px; font-weight: bold; margin-bottom: 10px; min-height: 40px; }
-  .blk { color: white; font-size: 72px; font-weight: bold; border-radius: 10px 10px 0 0; padding-top: 10px; }
-  .b1 { height: 300px; background: #d89e00; }
-  .b2 { height: 220px; background: #8a8f98; }
-  .b3 { height: 160px; background: #b0703c; }
+  /* podium */
+  #podium { text-align: center; padding-top: 2vh; }
+  #podium .steps { position: fixed; left: 0; right: 0; bottom: 92px; }
+  #podium .blk { border-radius: 22px; }
+  .steps { display: flex; justify-content: center; align-items: flex-end; gap: 24px; margin-top: 30px; }
+  .col { width: 300px; }
+  .col .nm { font-size: 36px; font-weight: 900; margin-bottom: 14px; min-height: 96px; display: flex; flex-direction: column;
+             justify-content: flex-end; line-height: 1.1; }
+  .col .nm small { font-size: 24px; color: var(--muted); font-weight: 800; }
+  .col .nm.hidden { color: var(--line); font-size: 60px; }
+  .blk { font-size: 110px; font-weight: 900; border-radius: 22px 22px 0 0; padding-top: 14px; color: var(--ink);
+         box-shadow: inset 0 -12px 0 rgba(12,35,64,.12); }
+  .b1 { height: 36vh; background: var(--yellow); }
+  .b2 { height: 27vh; background: var(--cyan); }
+  .b3 { height: 19vh; background: var(--orange); }
+  #confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 20; }
 
+  /* final */
   #final { text-align: center; }
-  #finalList { display: inline-block; text-align: left; font-size: 36px; line-height: 1.7; list-style: none; padding: 0; }
+  #finalList { display: inline-block; text-align: left; font-size: 34px; list-style: none; padding: 22px 40px; margin: 0; min-width: 640px; }
+  #finalList li { display: flex; justify-content: space-between; gap: 40px; padding: 8px 0; border-bottom: 3px solid var(--bg); font-weight: 800; }
+  #finalList li:last-child { border-bottom: none; }
+  #finalList li b { font-weight: 900; }
   #missing { font-size: 28px; text-align: center; margin-top: 20vh; }
 </style>
 </head>
 <body>
 
 <div id="controls">
-  <button id="advance" style="display:none"></button>
-  <button id="download">Download results</button>
-  <button id="reset">New session</button>
+  <button id="advance" class="btn" style="display:none"></button>
+  <button id="download" class="btn ghost">Download results</button>
+  <button id="reset" class="btn ghost">New session</button>
 </div>
 
-<div id="login" class="screen">
+<div id="login" class="screen card">
   <h2>Host login</h2>
   <input id="email" type="email" placeholder="Email">
   <input id="pw" type="password" placeholder="Password">
-  <button id="loginBtn">Log in</button>
+  <button id="loginBtn" class="btn">Log in</button>
   <p id="loginMsg"></p>
 </div>
 
 <div id="lobby" class="screen">
-  <h1>Join the Game</h1>
+  <h1 class="big">Join the Game!</h1>
   <div class="lobbyTop">
-    <div>
+    <div class="card qrCard">
       <img id="qr" alt="QR code">
       <p id="qrFail" style="display:none">QR code unavailable: type the address below</p>
       <p id="joinLink"></p>
     </div>
-    <div class="rules">
+    <div class="card rules">
       <h2>How to play</h2>
       <ol>
         <li>Scan the QR code and type your name.</li>
@@ -102,10 +141,10 @@
       </ol>
     </div>
   </div>
-  <h2>Players: <span id="count">0</span></h2>
+  <h2 class="playersHead">Players <span id="count">0</span></h2>
   <ul id="players"></ul>
   <p class="small" id="kickHint">Click a name to remove that player.</p>
-  <p><button id="start">Start</button></p>
+  <p><button id="start" class="btn">Start ▶</button></p>
   <p class="small">
     <label><input type="checkbox" id="showText"> Show question text on phones</label>
     · <a href="editor.html" target="_blank">Edit questions</a>
@@ -113,18 +152,18 @@
   </p>
 </div>
 
-<div id="getready" class="screen"><h1>Get ready!</h1><div id="readyNum">5</div></div>
+<div id="getready" class="screen"><h1 class="big">Get ready!</h1><div id="readyNum">5</div></div>
 
 <div id="stage" class="screen">
   <div id="qtimer"></div>
   <div id="imgCol"><img id="qimg" alt=""></div>
-  <div id="main"><p id="qnum"></p><h1 id="qtext"></h1><div id="opts"></div></div>
-  <div id="board"><h2>Top 10</h2><div id="rows"></div></div>
-  <div id="answered"></div>
+  <div id="main"><p id="qnum"></p><h1 id="qtext" class="card"></h1><div id="opts"></div></div>
+  <div id="board" class="card"><h2>Top 10</h2><div id="rows"></div></div>
+  <div id="answered" class="pill"></div>
 </div>
 
 <div id="podium" class="screen">
-  <h1>Winners</h1>
+  <h1 class="big">🏆 Winners 🏆</h1>
   <div class="steps">
     <div class="col"><div class="nm" id="p2"></div><div class="blk b2">2</div></div>
     <div class="col"><div class="nm" id="p1"></div><div class="blk b1">1</div></div>
@@ -133,17 +172,18 @@
 </div>
 
 <div id="final" class="screen">
-  <h1>Final leaderboard · Top 10</h1>
-  <ul id="finalList"></ul>
+  <h1 class="big">Final leaderboard</h1>
+  <ul id="finalList" class="card"></ul>
   <p id="fbCount"></p>
 </div>
 <div id="missing" class="screen"></div>
+<canvas id="confetti"></canvas>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
   import { getDatabase, ref, onValue, set, update, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-  import { firebaseConfig, colours, shapes, GET_READY, REVEAL_DELAY, READ_TIME, labelsFor, normKey, pointsFor, rankPlayers } from "./common.js";
+  import { firebaseConfig, colours, textOn, shapes, GET_READY, REVEAL_DELAY, READ_TIME, labelsFor, normKey, pointsFor, rankPlayers } from "./common.js";
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -197,6 +237,7 @@
   $("showText").onchange = (e) => set(ref(db, "settings/showText"), e.target.checked);
 
   // ---------- Lobby ----------
+  const seenPlayers = new Set();
   function renderPlayers() {
     const list = $("players");
     list.innerHTML = "";
@@ -204,6 +245,7 @@
     all.forEach(([uid, p]) => {
       const li = document.createElement("li");
       li.textContent = p.name;
+      if (!seenPlayers.has(uid)) { li.className = "pop"; seenPlayers.add(uid); }
       li.title = "Remove " + p.name;
       li.onclick = () => removePlayer(uid, p.name);
       list.appendChild(li);
@@ -273,12 +315,14 @@
         if (left > 0) {
           key = "question";
           $("qtimer").textContent = left;
+          $("qtimer").className = left <= 5 ? "low" : "";
           // options stay hidden during the reading time, then appear
           $("opts").style.visibility = sinceLive < READ_TIME * 1000 ? "hidden" : "visible";
         }
         else {
           key = scored[n] ? "revealed" : "timesup";
           $("qtimer").textContent = "Time's up!";
+          $("qtimer").className = "over";
           $("opts").style.visibility = "visible";
           if (!scored[n] && sinceLive >= (q.duration + REVEAL_DELAY) * 1000) scoreQuestion(n, state.startedAt, q.duration);
         }
@@ -323,7 +367,7 @@
     only("stage", "flex");
     watchAnswers(n);
     showAnswered();
-    $("qnum").textContent = "Question " + n + " of " + (state.total || Object.keys(questions).length);
+    $("qnum").innerHTML = '<span class="pill">Question ' + n + ' <span>of ' + (state.total || Object.keys(questions).length) + '</span></span>';
     $("qtext").textContent = q.text;
     $("imgCol").style.display = q.image ? "block" : "none";   // image left, question right
     if (q.image) $("qimg").src = q.image;
@@ -335,11 +379,16 @@
       const d = document.createElement("div");
       d.className = "opt";
       d.style.background = colours[i];
+      d.style.color = textOn[i];
+      const shape = document.createElement("span");
+      shape.className = "shape";
+      shape.textContent = shapes[i];
       const text = document.createElement("span");
-      text.textContent = (q.type === "truefalse" ? "" : shapes[i] + "  ") + label;
+      text.className = "label";
+      text.textContent = label;
       const count = document.createElement("span");
       count.className = "count";
-      d.append(text, count);
+      d.append(shape, text, count);
       opts.appendChild(d);
       return d;
     });
@@ -363,7 +412,7 @@
     const counts = boxes.map(() => 0);
     Object.values(ans.val() || {}).forEach((a) => { if (counts[a.choice] !== undefined) counts[a.choice]++; });
     boxes.forEach((d, i) => {
-      d.style.opacity = i === right ? "1" : "0.3";
+      d.classList.add(i === right ? "right" : "wrong");
       d.lastChild.textContent = counts[i];
     });
   }
@@ -429,6 +478,7 @@
         r.getBoundingClientRect();                               // let it start from the bottom
       }
       r.querySelector(".nm").textContent = p.rank + ". " + p.name;
+      r.className = "row" + (p.rank <= 3 ? " r" + p.rank : "");
       r.querySelector(".sc").textContent = p.score;
       r.style.top = i * ROW + "px";
       r.style.opacity = "1";
@@ -439,10 +489,18 @@
   function buildPodium() {
     only("podium");
     const r = rankPlayers(players), step = state.step || 0;
-    const put = (id, p, visible) => { $(id).textContent = visible ? (p ? p.name + " · " + p.score : "—") : "?"; };
-    put("p3", r[2], step >= 1);
-    put("p2", r[1], step >= 2);
-    put("p1", r[0], step >= 3);
+    const put = (id, p, visible, justNow) => {
+      const el = $(id);
+      el.className = "nm" + (visible ? "" : " hidden") + (justNow ? " pop" : "");
+      el.innerHTML = "";
+      if (!visible) { el.textContent = "?"; return; }
+      el.append(p ? p.name : "—");
+      if (p) { const sm = document.createElement("small"); sm.textContent = p.score + " points"; el.append(sm); }
+    };
+    put("p3", r[2], step >= 1, step === 1);
+    put("p2", r[1], step >= 2, step === 2);
+    put("p1", r[0], step >= 3, step === 3);
+    if (step >= 1 && step <= 3) confetti(step === 3 ? 4500 : 1600, step === 3 ? 260 : 110);
   }
 
   function buildFinal() {
@@ -451,10 +509,45 @@
     list.innerHTML = "";
     rankPlayers(players).slice(0, 10).forEach((p) => {
       const li = document.createElement("li");
-      li.textContent = p.rank + ". " + p.name + " — " + p.score;
+      const nm = document.createElement("span");
+      nm.textContent = (p.rank <= 3 ? ["🥇", "🥈", "🥉"][p.rank - 1] + " " : p.rank + ". ") + p.name;
+      const sc = document.createElement("b");
+      sc.textContent = p.score;
+      li.append(nm, sc);
       list.appendChild(li);
     });
     showFeedbackCount();
+  }
+
+  // ---------- Confetti (NEW): falling pieces in TU Delft colours, no outside library ----------
+  // ms = how long new pieces keep falling, burst = how many start at once
+  function confetti(ms, burst) {
+    const cv = $("confetti"), ctx = cv.getContext("2d");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    cv.width = innerWidth; cv.height = innerHeight;
+    const palette = ["#00A6D6", "#FFB81C", "#EC6842", "#0C2340", "#6CC24A", "#EF60A3"];
+    const make = (top) => ({
+      x: Math.random() * cv.width, y: top ? -20 - Math.random() * cv.height * 0.3 : -20,
+      w: 8 + Math.random() * 8, h: 10 + Math.random() * 10, vy: 2.5 + Math.random() * 3.5,
+      vx: -1.5 + Math.random() * 3, rot: Math.random() * 6.28, vr: -0.2 + Math.random() * 0.4,
+      sway: Math.random() * 6.28, c: palette[Math.floor(Math.random() * palette.length)]
+    });
+    let pieces = Array.from({ length: burst }, () => make(true));
+    const end = performance.now() + ms;
+    cancelAnimationFrame(confetti.raf);
+    const tick = (t) => {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      if (t < end) for (let k = 0; k < 4; k++) pieces.push(make(false));
+      pieces = pieces.filter((p) => p.y < cv.height + 30);
+      for (const p of pieces) {
+        p.sway += 0.05; p.x += p.vx + Math.sin(p.sway); p.y += p.vy; p.rot += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.sway)) + 2);
+        ctx.restore();
+      }
+      if (pieces.length) confetti.raf = requestAnimationFrame(tick);
+    };
+    confetti.raf = requestAnimationFrame(tick);
   }
 
   // NEW: students rate the game on their phones on the final screen

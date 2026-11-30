@@ -1,0 +1,78 @@
+/* Shared look for all pages: TU Delft colours, playful game style, light background. */
+@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap");
+
+:root {
+  --cyan: #00A6D6;      /* TU Delft primary */
+  --ink: #0C2340;       /* TU Delft dark blue: all text */
+  --orange: #EC6842;
+  --yellow: #FFB81C;
+  --red: #E03C31;
+  --green: #009B77;
+  --muted: #5A6B7B;
+  --bg: #EEF4F7;
+  --card: #FFFFFF;
+  --line: #D5E2EA;
+  --radius: 20px;
+  --lift: 0 6px 0 rgba(12, 35, 64, .12);
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  font-family: "Nunito", "Segoe UI", system-ui, sans-serif;
+  font-weight: 600;
+  color: var(--ink);
+  /* whitewashed brick wall in running bond (pale, so text and answer colours stay readable) */
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='392' height='120'><rect width='392' height='120' fill='%23E3E9EC'/><rect x='4' y='4' width='188' height='52' rx='3' fill='%23F4F7F8'/><rect x='200' y='4' width='188' height='52' rx='3' fill='%23F0F4F6'/><rect x='-94' y='64' width='188' height='52' rx='3' fill='%23F2F5F7'/><rect x='102' y='64' width='188' height='52' rx='3' fill='%23EEF2F5'/><rect x='298' y='64' width='188' height='52' rx='3' fill='%23F5F8F9'/></svg>") 0 0 / 392px 120px repeat, var(--bg);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+h1, h2, h3 { font-weight: 900; margin: 0; }
+
+.card { background: var(--card); border-radius: var(--radius); box-shadow: var(--lift); }
+
+/* Buttons: chunky, game-like */
+button { font: inherit; cursor: pointer; }
+.btn, button.btn {
+  border: none; border-radius: 14px; padding: 12px 22px; font-weight: 800;
+  background: var(--cyan); color: var(--ink); box-shadow: 0 4px 0 #007A9E;
+  transition: transform .08s, box-shadow .08s;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #007A9E; }
+.btn:disabled { opacity: .45; cursor: default; transform: none; }
+.btn.ghost { background: var(--card); color: var(--ink); box-shadow: 0 4px 0 var(--line); }
+
+input[type=text], input[type=email], input[type=password], input[type=number], textarea, select {
+  font: inherit; color: var(--ink); border: 3px solid var(--line); border-radius: 14px;
+  padding: 12px 14px; background: var(--card); outline: none;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--cyan); }
+
+/* Answer tile: colour + shape badge + label (+ count on the projector) */
+.opt {
+  display: flex; align-items: center; gap: .55em; border: none; border-radius: var(--radius);
+  font-weight: 900; text-align: left; box-shadow: 0 6px 0 rgba(12, 35, 64, .22);
+  transition: opacity .4s, transform .4s;
+}
+.opt .shape {
+  flex: none; width: 1.6em; height: 1.6em; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255, 255, 255, .9); color: var(--ink); font-size: .8em;
+}
+.opt .label { flex: 1; }
+.opt .count { font-size: .9em; background: rgba(255, 255, 255, .9); color: var(--ink); border-radius: 999px; padding: 0 .55em; }
+.opt .count:empty { display: none; }
+
+.pill { display: inline-block; background: var(--card); border-radius: 999px; padding: 6px 18px; box-shadow: var(--lift); font-weight: 800; }
+
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.pop { animation: pop .45s cubic-bezier(.2, .9, .3, 1.3) both; }
+
+@media (max-width: 600px) {
+  body { background-size: 230px 70px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

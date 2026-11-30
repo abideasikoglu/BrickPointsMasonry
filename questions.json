@@ -1,0 +1,19 @@
+{
+  "config": { "hosts": { "6pawTgSG6XVVLK7U5J8PvizKyVQ2": true } },
+  "settings": { "showText": true },
+  "questions": {
+    "1":  { "type": "multiple",  "text": "Lorem ipsum dolor sit amet?", "duration": 20, "options": ["Lorem", "Ipsum", "Dolor", "Sit"] },
+    "2":  { "type": "multiple",  "text": "Consectetur adipiscing elit, sed do eiusmod?", "duration": 20, "options": ["Tempor", "Incididunt", "Labore", "Magna"] },
+    "3":  { "type": "truefalse", "text": "Ut enim ad minim veniam, quis nostrud exercitation.", "duration": 20 },
+    "4":  { "type": "multiple",  "text": "Duis aute irure dolor in reprehenderit?", "duration": 20, "options": ["Voluptate", "Velit", "Esse", "Cillum"] },
+    "5":  { "type": "truefalse", "text": "Excepteur sint occaecat cupidatat non proident.", "duration": 20 },
+    "6":  { "type": "multiple",  "text": "Sunt in culpa qui officia deserunt mollit?", "duration": 20, "options": ["Anim", "Id est", "Laborum", "Perspiciatis"] },
+    "7":  { "type": "multiple",  "text": "Sed ut perspiciatis unde omnis iste natus?", "duration": 20, "options": ["Error", "Voluptatem", "Accusantium", "Doloremque"] },
+    "8":  { "type": "truefalse", "text": "Nemo enim ipsam voluptatem quia voluptas sit.", "duration": 20 },
+    "9":  { "type": "multiple",  "text": "Neque porro quisquam est qui dolorem ipsum?", "duration": 20, "options": ["Quia", "Dolor", "Amet", "Adipisci"] },
+    "10": { "type": "truefalse", "text": "At vero eos et accusamus et iusto odio.", "duration": 20 }
+  },
+  "answerKey": {
+    "1": 0, "2": 2, "3": 0, "4": 1, "5": 1, "6": 3, "7": 1, "8": 0, "9": 2, "10": 1
+  }
+}

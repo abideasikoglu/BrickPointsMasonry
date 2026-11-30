@@ -4,46 +4,58 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Join the Game</title>
+<link rel="stylesheet" href="common.css">
 <style>
-  body { font-family: sans-serif; text-align: center; margin: 0; padding: 16px; }
-  input, button { font-size: 18px; padding: 10px; }
-  #qnum { color: #666; font-size: 16px; margin: 4px 0 0; }
-  #status { font-size: 22px; font-weight: bold; margin: 16px 0; white-space: pre-line; }
-  #clock { display: none; margin: 10px auto 0; }
-  #clock svg { width: 45vw; max-width: 240px; height: auto; }
+  body { text-align: center; padding: 18px 16px 28px; }
+  #title { font-size: 34px; margin: 6vh 0 18px; }
+  #title span { color: var(--cyan); }
+  #joinBox { max-width: 420px; margin: 0 auto; padding: 22px; }
+  #joinBox input { width: 100%; font-size: 20px; text-align: center; }
+  #joinBox button { width: 100%; font-size: 22px; margin-top: 12px; }
+  #qnum { margin: 0 0 10px; min-height: 0; }
+  #qnum:empty { display: none; }
+  #status { font-size: 22px; font-weight: 800; margin: 12px auto; max-width: 560px; white-space: pre-line; line-height: 1.35; }
+  #status:empty { display: none; }
+  #status.card { padding: 18px 20px; }
+  #status.good { background: #D7F2EA; box-shadow: 0 6px 0 var(--green); }
+  #status.bad { background: #FBE3DF; box-shadow: 0 6px 0 var(--red); }
+  #status.big { font-size: 28px; }
+  #clock { display: none; margin: 4px auto 0; }
+  #clock svg { width: 34vw; max-width: 170px; height: auto; }
   #buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
-  #feedback { display: none; max-width: 480px; margin: 10px auto; }
+  #buttons .opt { font-size: 6vw; height: 22vh; padding: 10px 12px; }
+  #buttons .opt:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(12,35,64,.22); }
+  #feedback { display: none; max-width: 480px; margin: 16px auto; padding: 18px 20px; }
   #feedback h2 { font-size: 22px; }
-  #stars button { font-size: 40px; background: none; border: none; padding: 2px 6px; color: #ccc; }
-  #stars button.on { color: #f5b301; }
-  #fbText { width: 100%; box-sizing: border-box; min-height: 110px; font-size: 16px; padding: 10px; margin: 10px 0; }
-  #fbSend { width: 100%; }
-  .fbNote { color: #777; font-size: 14px; }
-  .opt { color: white; font-size: 6vw; height: 22vh; border: none; border-radius: 12px; }
+  #stars button { font-size: 44px; background: none; border: none; padding: 2px 6px; color: var(--line); transition: transform .1s; }
+  #stars button.on { color: var(--yellow); transform: scale(1.1); }
+  #fbText { width: 100%; min-height: 110px; font-size: 16px; margin: 10px 0; }
+  #fbSend { width: 100%; font-size: 20px; }
+  .fbNote { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
 </style>
 </head>
 <body>
 
-<h1 id="title">Join the Game</h1>
-<div id="joinBox">
-  <input id="Name" placeholder="Your name" maxlength="30" autocomplete="off">
-  <button id="Join">Join</button>
+<h1 id="title">Join the <span>Game!</span></h1>
+<div id="joinBox" class="card">
+  <input id="Name" type="text" placeholder="Your name" maxlength="30" autocomplete="off">
+  <button id="Join" class="btn">Join ▶</button>
 </div>
 <p id="qnum"></p>
 <p id="status"></p>
 <div id="clock">
   <svg viewBox="0 0 200 200">
-    <circle cx="100" cy="100" r="90" fill="none" stroke="#4a90e2" stroke-width="12"/>
-    <text id="clockText" x="100" y="120" text-anchor="middle" font-size="60"></text>
+    <circle cx="100" cy="100" r="88" fill="#FFFFFF" stroke="#00A6D6" stroke-width="14"/>
+    <text id="clockText" x="100" y="124" text-anchor="middle" font-size="72" font-weight="900" fill="#0C2340" font-family="Nunito, sans-serif"></text>
   </svg>
 </div>
 <div id="buttons"></div>
 
-<div id="feedback">
+<div id="feedback" class="card">
   <h2>How did you like the game?</h2>
   <div id="stars"></div>
   <textarea id="fbText" maxlength="1000" placeholder="Anything you liked, or would change? (optional)"></textarea>
-  <button id="fbSend" disabled>Send feedback</button>
+  <button id="fbSend" class="btn" disabled>Send feedback</button>
   <p class="fbNote">Your feedback is anonymous.</p>
 </div>
 
@@ -51,7 +63,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
   import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
   import { getDatabase, ref, set, onValue, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-  import { firebaseConfig, colours, shapes, GET_READY, READ_TIME, labelsFor, ordinal } from "./common.js";
+  import { firebaseConfig, colours, textOn, shapes, GET_READY, READ_TIME, labelsFor, ordinal } from "./common.js";
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -178,8 +190,8 @@
     $("buttons").innerHTML = "";
     const name = me ? me.name : "";
     const numbered = ["ready", "reading", "question", "locked", "timesup", "result"].includes(key);
-    $("qnum").textContent = numbered && state && state.question
-      ? "Question " + state.question + (state.total ? " of " + state.total : "") : "";
+    $("qnum").innerHTML = numbered && state && state.question
+      ? '<span class="pill">Question ' + state.question + (state.total ? " of " + state.total : "") + "</span>" : "";
     let text = "";
     switch (key) {
       case "join":
@@ -197,8 +209,11 @@
         labelsFor(q).forEach((label, i) => {
           const b = document.createElement("button");
           b.className = "opt";
-          b.textContent = (q.type === "truefalse" ? "" : shapes[i] + "  ") + label;
           b.style.background = colours[i];
+          b.style.color = textOn[i];
+          const sh = document.createElement("span"); sh.className = "shape"; sh.textContent = shapes[i];
+          const lb = document.createElement("span"); lb.className = "label"; lb.textContent = label;
+          b.append(sh, lb);
           b.onclick = () => tap(i);
           $("buttons").appendChild(b);
         });
@@ -221,6 +236,10 @@
         break;
     }
     $("status").textContent = text;
+    // card look per screen: green for correct, red-ish for wrong, big for the final result
+    const res = key === "result" && me.last;
+    $("status").className = ["join", ""].includes(key) ? ""
+      : "card" + (res ? (me.last.correct ? " good big" : " bad big") : "") + (key === "final" ? " big" : "");
     show("feedback", key === "final" && !feedbackSent);
     if (key === "final" && feedbackSent) $("status").textContent += "\n\n💬 Thanks for your feedback!";
   }

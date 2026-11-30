@@ -11,7 +11,10 @@ export const firebaseConfig = {
   appId: "1:177218825433:web:290a672bb63285472322c8"
 };
 
-export const colours = ["#e21b3c", "#1368ce", "#d89e00", "#26890c"];
+// Answer colours from the TU Delft palette: dark blue, orange, yellow, cyan.
+// Chosen so all four stay distinct for red-green and blue-yellow colour blindness (the shapes help too).
+export const colours = ["#0C2340", "#EC6842", "#FFB81C", "#00A6D6"];
+export const textOn  = ["#FFFFFF", "#0C2340", "#0C2340", "#0C2340"];   // readable text colour on each
 export const shapes = ["▲", "◆", "●", "■"];
 
 export const GET_READY = 5;      // seconds of "Get ready" before the first question
