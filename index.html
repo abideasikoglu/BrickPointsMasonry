@@ -174,13 +174,12 @@
         const reading = key === "reading";
         text = (settings.showText === false ? "Look at the screen!" : q.text)
              + (reading ? "\n📖 Read the question…" : "\n👉 Answer now!");
+        if (reading) break;                     // options only appear once answering opens
         labelsFor(q).forEach((label, i) => {
           const b = document.createElement("button");
           b.className = "opt";
           b.textContent = (q.type === "truefalse" ? "" : shapes[i] + "  ") + label;
           b.style.background = colours[i];
-          b.disabled = reading;                 // locked during the reading time
-          b.style.opacity = reading ? "0.35" : "1";
           b.onclick = () => tap(i);
           $("buttons").appendChild(b);
         });

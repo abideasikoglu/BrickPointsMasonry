@@ -233,11 +233,13 @@
           const reading = sinceLive < READ_TIME * 1000;
           $("phase").textContent = reading ? "📖 Read the question" : "👉 Answer now!";
           $("phase").style.color = reading ? "#666" : "#26890c";
+          $("opts").style.visibility = reading ? "hidden" : "visible";   // options appear once answering opens
         }
         else {
           key = scored[n] ? "revealed" : "timesup";
           $("qtimer").textContent = "Time's up!";
           $("phase").textContent = "";
+          $("opts").style.visibility = "visible";
           if (!scored[n] && sinceLive >= (q.duration + REVEAL_DELAY) * 1000) scoreQuestion(n, state.startedAt, q.duration);
         }
       }
