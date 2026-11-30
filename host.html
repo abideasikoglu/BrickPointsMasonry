@@ -16,7 +16,7 @@
 
   #lobby { text-align: center; }
   #lobby h1 { font-size: 56px; margin: 10px 0; }
-  #qr { width: 300px; height: 300px; }
+  #qr { width: 320px; height: auto; image-rendering: pixelated; }
   #players { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; font-size: 24px; }
   #players li { background: #eee; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
   #players li:hover { background: #fbd5d5; text-decoration: line-through; }
@@ -150,8 +150,9 @@
   const db = getDatabase(app);
   const $ = (id) => document.getElementById(id);
 
-  const joinUrl = "https://abideasikoglu.github.io/BrickPointsMasonry/";
-  $("qr").src = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=" + encodeURIComponent(joinUrl);
+  // University short link and its QR code (images/qr.png in the repository); no outside QR service needed
+  const joinUrl = "https://edu.nl/jmc76";   // redirects to https://abideasikoglu.github.io/BrickPointsMasonry/
+  $("qr").src = "images/qr.png";
 
   let offset = 0;
   onValue(ref(db, ".info/serverTimeOffset"), (s) => { offset = s.val() || 0; });
