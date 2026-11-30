@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Question editor</title>
+<style>
+  body { font-family: sans-serif; max-width: 900px; margin: 0 auto; padding: 20px 20px 0; }
+  button { font-size: 15px; padding: 7px 12px; }
+  .card { border: 1px solid #ccc; border-radius: 10px; padding: 14px; margin: 14px 0; }
+  .card header { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .card textarea { width: 100%; box-sizing: border-box; font-size: 16px; min-height: 54px; }
+  .wide { width: 100%; box-sizing: border-box; font-size: 15px; padding: 6px; }
+  .opt { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  .opt input[type=text] { flex: 1; font-size: 16px; padding: 6px; }
+  .sw { width: 30px; height: 30px; border-radius: 6px; color: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+  .hint { color: #666; font-size: 14px; }
+  #bar { position: sticky; bottom: 0; background: #fff; padding: 12px 0; border-top: 1px solid #ddd; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  #login { max-width: 320px; margin: 15vh auto; }
+  #login input, #login button { display: block; width: 100%; box-sizing: border-box; font-size: 18px; padding: 10px; margin: 8px 0; }
+  .bad { color: #b00020; } .good { color: #1b7f1b; }
+</style>
+</head>
+<body>
+
+<div id="login" style="display:none">
+  <h2>Host login</h2>
+  <input id="email" type="email" placeholder="Email">
+  <input id="pw" type="password" placeholder="Password">
+  <button id="loginBtn">Log in</button>
+  <p id="loginMsg"></p>
+</div>
+
+<div id="app" style="display:none">
+  <h1>Question editor</h1>
+  <p class="hint">Questions are numbered in this order. Tick the correct answer for each one.
+    Images: put the file in your repository's <b>images</b> folder and type <code>images/name.png</code>.
+    Nothing is saved until you press <b>Save all</b>.</p>
+  <div id="list"></div>
+  <div id="bar">
+    <button id="addMC">+ Multiple choice</button>
+    <button id="addTF">+ True / False</button>
+    <button id="save"><b>Save all</b></button>
+    <span id="msg"></span>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+  import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+  import { firebaseConfig, colours, shapes, labelsFor, normKey } from "./common.js";
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+  const $ = (id) => document.getElementById(id);
+
+  let items = [];
+  let dirty = false;
+  const blank = (type) => ({ type, text: "", image: "", duration: 20, options: ["", "", "", ""], correct: 0 });
+
+  onAuthStateChanged(auth, (u) => {
+    const ok = !!u && !u.isAnonymous;
+    $("login").style.display = ok ? "none" : "block";
+    $("app").style.display = ok ? "block" : "none";
+    if (ok) load();
+  });
+  $("loginBtn").onclick = async () => {
+    try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pw").value); }
+    catch (e) { $("loginMsg").textContent = "Login failed: " + e.code; }
+  };
+
+  function msg(text, bad) { $("msg").textContent = text; $("msg").className = bad ? "bad" : "good"; }
+
+  async function load() {
+    const [qs, ks] = await Promise.all([get(ref(db, "questions")), get(ref(db, "answerKey"))]);
+    const kv = ks.val() || {};
+    const rows = [];
+    qs.forEach((c) => { rows.push([Number(c.key), c.val()]); });
+    rows.sort((a, b) => a[0] - b[0]);
+    items = rows.map(([n, q]) => {
+      const tf = q.type === "truefalse";
+      const opts = tf ? ["", "", "", ""] : labelsFor(q).slice(0, 4);
+      while (opts.length < 4) opts.push("");
+      const k = normKey(kv[n]);
+      return { type: tf ? "truefalse" : "multiple", text: q.text || "", image: q.image || "",
+               duration: q.duration || 20, options: opts, correct: typeof k === "number" ? k : 0 };
+    });
+    dirty = false;
+    draw();
+  }
+
+  function draw() {
+    const list = $("list");
+    list.innerHTML = "";
+    items.forEach((it, idx) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <header>
+          <b>Q${idx + 1}</b>
+          <select class="type"><option value="multiple">Multiple choice</option><option value="truefalse">True / False</option></select>
+          <label>Seconds <input class="dur" type="number" min="5" max="120" style="width:70px"></label>
+          <span style="flex:1"></span>
+          <button class="up" title="Move up">↑</button>
+          <button class="down" title="Move down">↓</button>
+          <button class="del" title="Delete">🗑</button>
+        </header>
+        <p><textarea class="text" placeholder="Question text"></textarea></p>
+        <p><input class="img wide" type="text" placeholder="Image link (optional), e.g. images/beam.png"></p>
+        <div class="opts"></div>`;
+      const q = (s) => card.querySelector(s);
+      q(".type").value = it.type;
+      q(".dur").value = it.duration;
+      q(".text").value = it.text;
+      q(".img").value = it.image;
+      q(".type").onchange = (e) => { it.type = e.target.value; if (it.type === "truefalse" && it.correct > 1) it.correct = 0; changed(); draw(); };
+      q(".dur").oninput = (e) => { it.duration = Number(e.target.value); changed(); };
+      q(".text").oninput = (e) => { it.text = e.target.value; changed(); };
+      q(".img").oninput = (e) => { it.image = e.target.value; changed(); };
+      q(".up").onclick = () => { if (idx > 0) { [items[idx - 1], items[idx]] = [items[idx], items[idx - 1]]; changed(); draw(); } };
+      q(".down").onclick = () => { if (idx < items.length - 1) { [items[idx + 1], items[idx]] = [items[idx], items[idx + 1]]; changed(); draw(); } };
+      q(".del").onclick = () => { if (confirm("Delete Q" + (idx + 1) + "?")) { items.splice(idx, 1); changed(); draw(); } };
+
+      const labels = it.type === "truefalse" ? ["True", "False"] : it.options;
+      labels.forEach((label, i) => {
+        const row = document.createElement("div");
+        row.className = "opt";
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "correct" + idx;
+        radio.title = "Correct answer";
+        radio.checked = it.correct === i;
+        radio.onchange = () => { it.correct = i; changed(); };
+        const sw = document.createElement("span");
+        sw.className = "sw";
+        sw.style.background = colours[i];
+        sw.textContent = it.type === "truefalse" ? "" : shapes[i];
+        row.append(radio, sw);
+        if (it.type === "truefalse") {
+          const s = document.createElement("span");
+          s.textContent = label;
+          row.append(s);
+        } else {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.value = label;
+          inp.placeholder = "Option " + (i + 1);
+          inp.oninput = (e) => { it.options[i] = e.target.value; changed(); };
+          row.append(inp);
+        }
+        q(".opts").append(row);
+      });
+      list.append(card);
+    });
+  }
+
+  function changed() { dirty = true; msg("Unsaved changes", true); }
+  window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  $("addMC").onclick = () => { items.push(blank("multiple")); changed(); draw(); };
+  $("addTF").onclick = () => { items.push(blank("truefalse")); changed(); draw(); };
+
+  $("save").onclick = async () => {
+    const problems = [];
+    const qs = {}, keys = {};
+    items.forEach((it, i) => {
+      const n = i + 1;
+      const q = { type: it.type, text: it.text.trim(), duration: Math.max(5, Number(it.duration) || 20) };
+      if (!q.text) problems.push("Q" + n + ": the question text is empty");
+      if (it.image.trim()) q.image = it.image.trim();
+      if (it.type === "multiple") {
+        q.options = it.options.map((o) => o.trim());
+        if (q.options.some((o) => !o)) problems.push("Q" + n + ": fill in all four options");
+      }
+      qs[n] = q;
+      keys[n] = Number(it.correct);          // always a number: True = 0, False = 1
+    });
+    if (!items.length) problems.push("There are no questions.");
+    if (problems.length) { msg(problems.join(" · "), true); return; }
+
+    const st = (await get(ref(db, "state"))).val();
+    if (st && !confirm("A quiz is running. Saving now changes the questions mid-quiz. Continue?")) return;
+    try {
+      await update(ref(db), { questions: qs, answerKey: keys });
+      dirty = false;
+      msg("Saved " + items.length + " questions.", false);
+    } catch (e) {
+      msg("Save failed: " + e.message, true);
+    }
+  };
+</script>
+</body>
+</html>
