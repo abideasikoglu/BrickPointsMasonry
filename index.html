@@ -12,6 +12,13 @@
   #clock { display: none; margin: 10px auto 0; }
   #clock svg { width: 45vw; max-width: 240px; height: auto; }
   #buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  #feedback { display: none; max-width: 480px; margin: 10px auto; }
+  #feedback h2 { font-size: 22px; }
+  #stars button { font-size: 40px; background: none; border: none; padding: 2px 6px; color: #ccc; }
+  #stars button.on { color: #f5b301; }
+  #fbText { width: 100%; box-sizing: border-box; min-height: 110px; font-size: 16px; padding: 10px; margin: 10px 0; }
+  #fbSend { width: 100%; }
+  .fbNote { color: #777; font-size: 14px; }
   .opt { color: white; font-size: 6vw; height: 22vh; border: none; border-radius: 12px; }
 </style>
 </head>
@@ -31,6 +38,14 @@
   </svg>
 </div>
 <div id="buttons"></div>
+
+<div id="feedback">
+  <h2>How did you like the game?</h2>
+  <div id="stars"></div>
+  <textarea id="fbText" maxlength="1000" placeholder="Anything you liked, or would change? (optional)"></textarea>
+  <button id="fbSend" disabled>Send feedback</button>
+  <p class="fbNote">Your feedback is anonymous.</p>
+</div>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
@@ -61,7 +76,12 @@
 
   onValue(ref(db, "state"), (s) => {
     state = s.val();
-    if (!state) questions = {};                        // new session: forget old questions
+    if (!state) {                                      // new session: forget old questions and feedback
+      questions = {};
+      feedbackSent = false; rating = 0;
+      $("fbText").value = ""; $("fbSend").disabled = true;
+      [...$("stars").children].forEach((s) => s.classList.remove("on"));
+    }
     else if (state.question) loadQuestion(state.question);
     render();
   });
@@ -93,7 +113,7 @@
       }
       await set(ref(db, "players/" + u.uid), { name, score: 0 });
     } catch (e) {
-      alert("Could not join: " + e.message);
+      alert(/permission/i.test(e.message) ? "You can't join this game. Ask the lecturer." : "Could not join: " + e.message);
     }
     $("Join").disabled = false;
   };
@@ -201,7 +221,40 @@
         break;
     }
     $("status").textContent = text;
+    show("feedback", key === "final" && !feedbackSent);
+    if (key === "final" && feedbackSent) $("status").textContent += "\n\n💬 Thanks for your feedback!";
   }
+
+  // ---------- NEW: feedback form on the final screen ----------
+  let rating = 0, feedbackSent = false;
+  for (let i = 1; i <= 5; i++) {
+    const b = document.createElement("button");
+    b.textContent = "★";
+    b.setAttribute("aria-label", i + " star" + (i > 1 ? "s" : ""));
+    b.onclick = () => {
+      rating = i;
+      [...$("stars").children].forEach((s, j) => s.classList.toggle("on", j < i));
+      $("fbSend").disabled = false;
+    };
+    $("stars").appendChild(b);
+  }
+  $("fbSend").onclick = async () => {
+    $("fbSend").disabled = true;
+    try {
+      await set(ref(db, "feedback/" + user.uid), { rating, text: $("fbText").value.trim().slice(0, 1000), at: serverTimestamp() });
+      feedbackSent = true;
+      screen = "";
+      render();
+    } catch (e) {
+      alert("Could not send: " + e.message);
+      $("fbSend").disabled = false;
+    }
+  };
+  // after a refresh: did I already send feedback?
+  onAuthStateChanged(auth, async (u) => {
+    if (!u || !u.isAnonymous) return;
+    try { feedbackSent = (await get(ref(db, "feedback/" + u.uid))).exists(); screen = ""; render(); } catch (e) {}
+  });
 
   setInterval(render, 200);
 </script>

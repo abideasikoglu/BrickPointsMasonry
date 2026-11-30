@@ -18,7 +18,14 @@
   #lobby h1 { font-size: 56px; margin: 10px 0; }
   #qr { width: 300px; height: 300px; }
   #players { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; font-size: 24px; }
-  #players li { background: #eee; border-radius: 8px; padding: 6px 12px; }
+  #players li { background: #eee; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  #players li:hover { background: #fbd5d5; text-decoration: line-through; }
+  .lobbyTop { display: flex; justify-content: center; align-items: flex-start; gap: 40px; flex-wrap: wrap; }
+  #joinLink { font-size: 26px; font-weight: bold; margin: 6px 0; word-break: break-all; max-width: 420px; }
+  #qrFail { color: #b00020; font-size: 20px; }
+  .rules { text-align: left; max-width: 560px; font-size: 22px; background: #f6f6f6; border-radius: 12px; padding: 8px 24px 12px; }
+  .rules li { margin: 8px 0; }
+  #fbCount { font-size: 26px; color: #444; margin-top: 30px; }
   #start { font-size: 28px; padding: 12px 40px; }
   .small { color: #666; font-size: 15px; }
 
@@ -78,9 +85,26 @@
 
 <div id="lobby" class="screen">
   <h1>Join the Game</h1>
-  <img id="qr" alt="QR code">
+  <div class="lobbyTop">
+    <div>
+      <img id="qr" alt="QR code">
+      <p id="qrFail" style="display:none">QR code unavailable: type the address below</p>
+      <p id="joinLink"></p>
+    </div>
+    <div class="rules">
+      <h2>How to play</h2>
+      <ol>
+        <li>Scan the QR code and type your name.</li>
+        <li>Each question: <b>5 seconds to read</b>, then the answers appear.</li>
+        <li>Tap the colour and shape that matches the screen. <b>Your first tap is final.</b></li>
+        <li><b>Right and fast wins:</b> the sooner you answer correctly, the more points (up to 15). Wrong answers get 0.</li>
+        <li>The top 10 is shown after each question. The top 3 make the podium!</li>
+      </ol>
+    </div>
+  </div>
   <h2>Players: <span id="count">0</span></h2>
   <ul id="players"></ul>
+  <p class="small" id="kickHint">Click a name to remove that player.</p>
   <p><button id="start">Start</button></p>
   <p class="small">
     <label><input type="checkbox" id="showText"> Show question text on phones</label>
@@ -108,7 +132,11 @@
   </div>
 </div>
 
-<div id="final" class="screen"><h1>Final leaderboard · Top 10</h1><ul id="finalList"></ul></div>
+<div id="final" class="screen">
+  <h1>Final leaderboard · Top 10</h1>
+  <ul id="finalList"></ul>
+  <p id="fbCount"></p>
+</div>
 <div id="missing" class="screen"></div>
 
 <script type="module">
@@ -153,6 +181,7 @@
       render();
     }));
     stops.push(onValue(ref(db, "scored"), (s) => { scored = s.val() || {}; render(); }));
+    stops.push(onValue(ref(db, "feedback"), (s) => { feedbackCount = Object.keys(s.val() || {}).length; showFeedbackCount(); }));
     stops.push(onValue(ref(db, "settings"), (s) => {
       settings = s.val() || {};
       $("showText").checked = settings.showText !== false;
@@ -170,14 +199,27 @@
   function renderPlayers() {
     const list = $("players");
     list.innerHTML = "";
-    const all = Object.values(players).filter((p) => p && p.name);
-    all.forEach((p) => {
+    const all = Object.entries(players).filter(([, p]) => p && p.name);
+    all.forEach(([uid, p]) => {
       const li = document.createElement("li");
       li.textContent = p.name;
+      li.title = "Remove " + p.name;
+      li.onclick = () => removePlayer(uid, p.name);
       list.appendChild(li);
     });
     $("count").textContent = all.length;
+    $("kickHint").style.display = all.length ? "" : "none";
   }
+
+  // NEW: remove a player. "banned" stops that phone from simply joining again (until New session).
+  async function removePlayer(uid, name) {
+    if (!confirm("Remove " + name + " from the game?")) return;
+    await update(ref(db), { ["banned/" + uid]: true, ["players/" + uid]: null });
+  }
+
+  // Join address as text, in case the QR service is blocked on the university network
+  $("joinLink").textContent = joinUrl.replace(/^https?:\/\//, "");
+  $("qr").onerror = () => { $("qr").style.display = "none"; $("qrFail").style.display = "block"; };
 
   $("start").onclick = () => {
     if (!questions[1]) { alert("There is no question 1 yet. Add questions in the editor."); return; }
@@ -411,13 +453,21 @@
       li.textContent = p.rank + ". " + p.name + " — " + p.score;
       list.appendChild(li);
     });
+    showFeedbackCount();
+  }
+
+  // NEW: students rate the game on their phones on the final screen
+  let feedbackCount = 0;
+  function showFeedbackCount() {
+    const total = Object.values(players).filter((p) => p && p.name).length;
+    $("fbCount").textContent = "📝 Please rate the game on your phone!   Feedback received: " + feedbackCount + " of " + total;
   }
 
   // ---------- New session, with a chance to save the results first ----------
   $("reset").onclick = async () => {
     if (Object.keys(players).length && confirm("Download the results before clearing?")) await downloadResults();
     if (!confirm("Clear all players, answers and scores, and go back to the lobby?")) return;
-    await update(ref(db), { players: null, state: null, answers: null, points: null, scored: null });
+    await update(ref(db), { players: null, state: null, answers: null, points: null, scored: null, banned: null, feedback: null });
     scoring = {};
   };
 
@@ -425,8 +475,8 @@
   $("download").onclick = () => downloadResults();
 
   async function downloadResults() {
-    const [qs, ks, ps, as, pl] = await Promise.all(
-      ["questions", "answerKey", "points", "answers", "players"].map((p) => get(ref(db, p)))
+    const [qs, ks, ps, as, pl, fb] = await Promise.all(
+      ["questions", "answerKey", "points", "answers", "players", "feedback"].map((p) => get(ref(db, p)))
     );
     const nums = [];
     qs.forEach((c) => { nums.push(Number(c.key)); });
@@ -459,6 +509,15 @@
       rows.push(["Q" + n, (qv[n] && qv[n].text) || "", labelsFor(qv[n])[right] ?? right,
                  answeredCount[j], correctCount[j], players ? Math.round(100 * correctCount[j] / players) + "%" : ""]);
     });
+
+    // Feedback: anonymous (no names), sorted by rating so it can't be matched to the score table
+    const fbList = Object.values(fb.val() || {}).sort((a, b) => b.rating - a.rating);
+    if (fbList.length) {
+      const avg = fbList.reduce((s, f) => s + f.rating, 0) / fbList.length;
+      rows.push([], ["Feedback (anonymous)", fbList.length + " responses", "Average rating: " + avg.toFixed(1) + " / 5"]);
+      rows.push(["Rating", "Comment"]);
+      fbList.forEach((f) => rows.push([f.rating, f.text || ""]));
+    }
 
     const cell = (v) => { const s = String(v ?? ""); return /[",;\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const csv = "\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n");

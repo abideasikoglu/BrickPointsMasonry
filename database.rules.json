@@ -2,27 +2,38 @@
   "rules": {
     "config": { ".read": false, ".write": false },
 
-    "questions": { ".read": true, ".write": "auth != null && auth.uid === root.child('config/hostUid').val()" },
-    "settings":  { ".read": true, ".write": "auth != null && auth.uid === root.child('config/hostUid').val()" },
-    "state":     { ".read": true, ".write": "auth != null && auth.uid === root.child('config/hostUid').val()" },
+    "questions": { ".read": true, ".write": "auth != null && root.child('config/hosts/' + auth.uid).val() === true" },
+    "settings":  { ".read": true, ".write": "auth != null && root.child('config/hosts/' + auth.uid).val() === true" },
+    "state":     { ".read": true, ".write": "auth != null && root.child('config/hosts/' + auth.uid).val() === true" },
 
-    "answerKey": { ".read": "auth != null && auth.uid === root.child('config/hostUid').val()", ".write": "auth != null && auth.uid === root.child('config/hostUid').val()" },
-    "scored":    { ".read": "auth != null && auth.uid === root.child('config/hostUid').val()", ".write": "auth != null && auth.uid === root.child('config/hostUid').val()" },
-    "points":    { ".read": "auth != null && auth.uid === root.child('config/hostUid').val()", ".write": "auth != null && auth.uid === root.child('config/hostUid').val()" },
+    "answerKey": { ".read": "auth != null && root.child('config/hosts/' + auth.uid).val() === true", ".write": "auth != null && root.child('config/hosts/' + auth.uid).val() === true" },
+    "scored":    { ".read": "auth != null && root.child('config/hosts/' + auth.uid).val() === true", ".write": "auth != null && root.child('config/hosts/' + auth.uid).val() === true" },
+    "points":    { ".read": "auth != null && root.child('config/hosts/' + auth.uid).val() === true", ".write": "auth != null && root.child('config/hosts/' + auth.uid).val() === true" },
+    "banned":    { ".read": "auth != null && root.child('config/hosts/' + auth.uid).val() === true", ".write": "auth != null && root.child('config/hosts/' + auth.uid).val() === true" },
 
-    "players": {
-      ".read": "auth != null && auth.uid === root.child('config/hostUid').val()",
-      ".write": "auth != null && auth.uid === root.child('config/hostUid').val()",
+    "feedback": {
+      ".read": "auth != null && root.child('config/hosts/' + auth.uid).val() === true",
+      ".write": "auth != null && root.child('config/hosts/' + auth.uid).val() === true",
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid && !data.exists()",
-        ".validate": "(auth != null && auth.uid === root.child('config/hostUid').val()) || (newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 30 && newData.child('score').val() === 0)"
+        ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('players/' + $uid).exists() && root.child('state/phase').val() === 'final'",
+        ".validate": "newData.child('rating').isNumber() && newData.child('rating').val() >= 1 && newData.child('rating').val() <= 5 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 1000)) && newData.child('at').val() === now"
+      }
+    },
+
+    "players": {
+      ".read": "auth != null && root.child('config/hosts/' + auth.uid).val() === true",
+      ".write": "auth != null && root.child('config/hosts/' + auth.uid).val() === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && !data.exists() && !root.child('banned/' + $uid).exists()",
+        ".validate": "(auth != null && root.child('config/hosts/' + auth.uid).val() === true) || (newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 30 && newData.child('score').val() === 0)"
       }
     },
 
     "answers": {
-      ".read": "auth != null && auth.uid === root.child('config/hostUid').val()",
-      ".write": "auth != null && auth.uid === root.child('config/hostUid').val()",
+      ".read": "auth != null && root.child('config/hosts/' + auth.uid).val() === true",
+      ".write": "auth != null && root.child('config/hosts/' + auth.uid).val() === true",
       "$q": {
         "$uid": {
           ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('players/' + $uid).exists() && root.child('state/phase').val() === 'question' && root.child('state/qid').val() === $q && now >= root.child('state/startedAt').val() + 10000 && now <= root.child('state/startedAt').val() + 5000 + root.child('questions/' + $q + '/duration').val() * 1000 + 1500",
