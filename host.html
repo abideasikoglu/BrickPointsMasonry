@@ -410,10 +410,12 @@
     nums.sort((a, b) => a - b);
     const qv = qs.val() || {}, kv = ks.val() || {}, pv = ps.val() || {}, av = as.val() || {};
 
-    const header = ["Name", "Total", "Rank"];
-    nums.forEach((n) => header.push("Q" + n + " answer", "Q" + n + " correct", "Q" + n + " points"));
-    const rows = [header];
-    const correctCount = nums.map(() => 0);
+    // Two header rows: the question text above its three columns, then Answer / Correct / Points
+    const qText = (n) => "Q" + n + ": " + ((qv[n] && qv[n].text) || "");
+    const top = ["", "", ""], header = ["Name", "Total", "Rank"];
+    nums.forEach((n) => { top.push(qText(n), "", ""); header.push("Answer", "Correct", "Points"); });
+    const rows = [top, header];
+    const correctCount = nums.map(() => 0), answeredCount = nums.map(() => 0);
 
     rankPlayers(pl.val()).forEach((p) => {
       const row = [p.name, p.score, p.rank];
@@ -421,14 +423,19 @@
         const a = av[n] && av[n][p.uid];
         const ok = a ? (a.choice === normKey(kv[n]) ? 1 : 0) : "";
         if (ok === 1) correctCount[j]++;
+        if (a) answeredCount[j]++;
         row.push(a ? (labelsFor(qv[n])[a.choice] ?? a.choice) : "", ok, pv[n] && pv[n][p.uid] !== undefined ? pv[n][p.uid] : "");
       });
       rows.push(row);
     });
-    rows.push([]);
-    const summary = ["Students correct", "", ""];
-    nums.forEach((n, j) => summary.push("", correctCount[j], ""));
-    rows.push(summary);
+    // Question summary: what was asked, the right answer, and how many got it
+    const players = rankPlayers(pl.val()).length;
+    rows.push([], ["Question", "Text", "Correct answer", "Answered", "Correct", "% correct of players"]);
+    nums.forEach((n, j) => {
+      const right = normKey(kv[n]);
+      rows.push(["Q" + n, (qv[n] && qv[n].text) || "", labelsFor(qv[n])[right] ?? right,
+                 answeredCount[j], correctCount[j], players ? Math.round(100 * correctCount[j] / players) + "%" : ""]);
+    });
 
     const cell = (v) => { const s = String(v ?? ""); return /[",;\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const csv = "\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
