@@ -36,7 +36,7 @@
       ".write": "auth != null && root.child('config/hosts/' + auth.uid).val() === true",
       "$q": {
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('players/' + $uid).exists() && root.child('state/phase').val() === 'question' && root.child('state/qid').val() === $q && now >= root.child('state/startedAt').val() + 10000 && now <= root.child('state/startedAt').val() + 5000 + root.child('questions/' + $q + '/duration').val() * 1000 + 1500",
+          ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('players/' + $uid).exists() && root.child('state/phase').val() === 'question' && root.child('state/qid').val() === $q && !root.child('state/endedAt').exists() && now >= root.child('state/startedAt').val() + 10000 && now <= root.child('state/startedAt').val() + 5000 + root.child('questions/' + $q + '/duration').val() * 1000 + 1500",
           ".validate": "newData.hasChildren(['choice', 'at']) && newData.child('choice').isNumber() && newData.child('at').val() === now"
         }
       }

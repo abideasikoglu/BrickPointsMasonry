@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quiz – Projector</title>
+<title>Brick & Points – Projector</title>
 <link rel="stylesheet" href="common.css">
 <style>
   body { padding: 28px 36px; }
@@ -134,9 +134,10 @@
       <h2>How to play</h2>
       <ol>
         <li>Scan the QR code and type your name.</li>
-        <li>Each question: <b>5 seconds to read</b>, then the answers appear.</li>
+        <li>Each question: <b><span id="readSecs">5</span> seconds to read</b>, then the answers appear.</li>
+        <li id="timingRule">Timing: see each question.</li>
         <li>Tap the colour and shape that matches the screen. <b>Your first tap is final.</b></li>
-        <li><b>Right and fast wins:</b> the sooner you answer correctly, the more points (up to 15). Wrong answers get 0.</li>
+        <li><b>Right and fast wins:</b> the sooner you answer correctly, the more points. Wrong answers get 0.</li>
         <li>The top 10 is shown after each question. The top 3 make the podium!</li>
       </ol>
     </div>
@@ -222,6 +223,7 @@
     stops.push(onValue(ref(db, "questions"), (s) => {
       questions = {};
       s.forEach((c) => { questions[c.key] = c.val(); });
+      renderTimingRule();
       render();
     }));
     stops.push(onValue(ref(db, "scored"), (s) => { scored = s.val() || {}; render(); }));
@@ -241,6 +243,23 @@
 
   // ---------- Lobby ----------
   const seenPlayers = new Set();
+  // NEW: the timing rule is built from the real questions, e.g.
+  // "Questions 1–8: 20 seconds each · Questions 9–10: 60 seconds each", so it always matches the editor
+  $("readSecs").textContent = READ_TIME;
+  function renderTimingRule() {
+    const nums = Object.keys(questions).map(Number).sort((a, b) => a - b);
+    const groups = [];
+    nums.forEach((n) => {
+      const d = Number(questions[n].duration) || 20, g = groups.at(-1);
+      if (g && g.d === d && g.to === n - 1) g.to = n; else groups.push({ from: n, to: n, d });
+    });
+    const part = (g) => (g.from === g.to ? "Question " + g.from : "Questions " + g.from + "–" + g.to)
+      + ": <b>" + g.d + " seconds" + (g.from === g.to ? "" : " each") + "</b>";
+    $("timingRule").innerHTML = groups.length === 1
+      ? "Every question lasts <b>" + groups[0].d + " seconds</b>."
+      : groups.map(part).join(" · ");
+  }
+
   function renderPlayers() {
     const list = $("players");
     list.innerHTML = "";
@@ -276,6 +295,11 @@
   // ---------- The one button that moves the quiz on ----------
   $("advance").onclick = () => {
     if (!state) return;
+    if (currentKey === "question") {                     // end the timer now; scoring and reveal follow as usual
+      update(ref(db, "state"), { endedAt: Math.round(now()) });
+      return;
+    }
+    if (currentKey === "timesup") return;                // still scoring: wait for the reveal
     if (state.phase === "question") {
       const n = state.question + 1;
       if (questions[n]) {
@@ -290,9 +314,11 @@
     }
   };
 
+  let currentKey = "";
   function updateAdvance(key) {
     let label = "";
-    if (key === "revealed") label = questions[state.question + 1] ? "Next question ▶" : "Show winners 🏆";
+    if (key === "question") label = "End question ⏭";
+    else if (key === "revealed") label = questions[state.question + 1] ? "Next question ▶" : "Show winners 🏆";
     else if (key === "podium") label = ["Reveal 3rd place", "Reveal 2nd place", "Reveal 1st place", "Final leaderboard"][state.step || 0];
     $("advance").style.display = label ? "" : "none";
     $("advance").textContent = label;
@@ -314,7 +340,9 @@
         $("readyNum").textContent = Math.ceil(GET_READY - t / 1000);
       } else {
         const sinceLive = t - GET_READY * 1000;
-        const left = Math.ceil(q.duration - sinceLive / 1000);
+        // NEW: "End question" sets endedAt, which stops the clock early for everyone
+        const endedEarly = state.endedAt && now() >= state.endedAt;
+        const left = endedEarly ? 0 : Math.ceil(q.duration - sinceLive / 1000);
         if (left > 0) {
           key = "question";
           $("qtimer").textContent = left;
@@ -327,12 +355,14 @@
           $("qtimer").textContent = "Time's up!";
           $("qtimer").className = "over";
           $("opts").style.visibility = "visible";
-          if (!scored[n] && sinceLive >= (q.duration + REVEAL_DELAY) * 1000) scoreQuestion(n, state.startedAt, q.duration);
+          const waited = endedEarly ? now() - state.endedAt : sinceLive - q.duration * 1000;
+          if (!scored[n] && waited >= REVEAL_DELAY * 1000) scoreQuestion(n, state.startedAt, q.duration);
         }
       }
     }
     const full = [key, state && state.startedAt, state && state.step].join("|");
     if (full !== screen) { screen = full; build(key); }
+    currentKey = key;
     updateAdvance(key);
   }
   setInterval(render, 200);

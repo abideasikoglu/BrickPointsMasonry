@@ -166,7 +166,8 @@
       q = questions[state.question];
       if (!q) { key = "loading"; loadQuestion(state.question); }
       else {
-        const left = Math.ceil(q.duration - (t - GET_READY * 1000) / 1000);
+        const endedEarly = state.endedAt && now() >= state.endedAt;   // host pressed "End question"
+        const left = endedEarly ? 0 : Math.ceil(q.duration - (t - GET_READY * 1000) / 1000);
         const sinceLive = (t - GET_READY * 1000) / 1000;
         if (left > 0) {
           clock = left;
