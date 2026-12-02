@@ -92,7 +92,7 @@
       const opts = tf ? ["", "", "", ""] : labelsFor(q).slice(0, 4);
       while (opts.length < 4) opts.push("");
       const k = normKey(kv[n]);
-      return { type: tf ? "truefalse" : "multiple", text: q.text || "", image: q.image || "", revealImage: q.revealImage || "", list: useList(q),
+      return { type: tf ? "truefalse" : "multiple", text: q.text || "", image: q.image || "", revealImage: q.revealImage || "", explain: q.explain || "", list: useList(q),
                duration: q.duration || 20, options: opts, correct: typeof k === "number" ? k : 0 };
     });
     dirty = false;
@@ -122,7 +122,9 @@
         <label class="fieldLabel">Image after the reveal: "what really happens" (optional)</label>
         <input class="rimg wide" type="text" placeholder="e.g. images/beam-result.png">
         <div style="height:6px"></div>
-        <div class="opts"></div>`;
+        <div class="opts"></div>
+        <label class="fieldLabel">Explanation, shown under the answers at the reveal (optional) <span class="cnt"></span></label>
+        <input class="explain wide" type="text" maxlength="150" placeholder="e.g. The opening interrupts the load path, so cracks start at its corners.">`;
       const q = (s) => card.querySelector(s);
       q(".type").value = it.type;
       q(".dur").value = it.duration;
@@ -131,12 +133,16 @@
       q(".text").value = it.text;
       q(".img").value = it.image;
       q(".rimg").value = it.revealImage || "";
+      q(".explain").value = it.explain || "";
+      const count = () => { q(".cnt").textContent = "· " + (it.explain || "").length + " / 150"; };
+      count();
       q(".type").onchange = (e) => { it.type = e.target.value; if (it.type === "truefalse" && it.correct > 1) it.correct = 0; changed(); draw(); };
       q(".dur").oninput = (e) => { it.duration = Number(e.target.value); changed(); };
       q(".list").onchange = (e) => { it.list = e.target.checked; changed(); };
       q(".text").oninput = (e) => { it.text = e.target.value; changed(); };
       q(".img").oninput = (e) => { it.image = e.target.value; changed(); };
       q(".rimg").oninput = (e) => { it.revealImage = e.target.value; changed(); };
+      q(".explain").oninput = (e) => { it.explain = e.target.value; count(); changed(); };
       q(".up").onclick = () => { if (idx > 0) { [items[idx - 1], items[idx]] = [items[idx], items[idx - 1]]; changed(); draw(); } };
       q(".down").onclick = () => { if (idx < items.length - 1) { [items[idx + 1], items[idx]] = [items[idx], items[idx + 1]]; changed(); draw(); } };
       q(".del").onclick = () => { if (confirm("Delete Q" + (idx + 1) + "?")) { items.splice(idx, 1); changed(); draw(); } };
@@ -190,6 +196,7 @@
       if (!q.text) problems.push("Q" + n + ": the question text is empty");
       if (it.image.trim()) q.image = it.image.trim();
       if ((it.revealImage || "").trim()) q.revealImage = it.revealImage.trim();
+      if ((it.explain || "").trim()) q.explain = it.explain.trim().slice(0, 150);
       if (it.type === "multiple") {
         q.options = it.options.map((o) => o.trim());
         q.list = !!it.list;                   // your choice: list (one column) or 2 × 2 grid

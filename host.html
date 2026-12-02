@@ -71,6 +71,12 @@
   #stage.hasImg #opts .opt { font-size: 32px; min-height: 92px; padding: 14px 22px; }
   #stage.hasImg #opts.list { gap: 10px; }
   #stage.hasImg #opts.list .opt { font-size: 24px; padding: 10px 20px; min-height: 0; }
+  /* explanation under the answers, only at the reveal */
+  #explain { display: none; margin-top: 18px; padding: 14px 22px; font-size: 26px; font-weight: 800; line-height: 1.3;
+             border-left: 10px solid var(--green); }
+  #explain b { color: var(--green); font-weight: 900; }
+  #stage.hasImg #explain { margin-top: 12px; padding: 10px 18px; font-size: 21px; }
+  #stage.hasImg.explaining #imgCol img { max-height: 22vh; }   /* make room for the explanation */
   #qnum { height: 96px; margin: -4px 0 14px; display: flex; align-items: center; justify-content: center; }
   #qnum span { color: var(--muted); }
   #qtext { text-align: center; font-size: 50px; line-height: 1.2; margin: 0 0 30px; padding: 30px 36px; }
@@ -181,6 +187,7 @@
     </div>
     <h1 id="qtext" class="card"></h1>
     <div id="opts"></div>
+    <div id="explain" class="card"></div>
   </div>
   <div id="board" class="card"><h2>Top 10</h2><div id="rows"></div></div>
   <div id="answered" class="pill"></div>
@@ -434,6 +441,12 @@
     $("stage").classList.toggle("hasImg", !!(q.image || after));
     if (q.revealImage) new Image().src = q.revealImage;     // load it early so the swap is instant
     $("qtext").classList.toggle("long", (q.text || "").length > 90);
+    // NEW: short explanation under the answers, only at the reveal
+    const explain = key === "revealed" && q.explain;
+    $("explain").style.display = explain ? "block" : "none";
+    $("explain").innerHTML = "";
+    if (explain) { const b = document.createElement("b"); b.textContent = "Why: "; $("explain").append(b, q.explain); }
+    $("stage").classList.toggle("explaining", !!explain);
 
     const opts = $("opts");
     opts.innerHTML = "";
