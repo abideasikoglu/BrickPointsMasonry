@@ -18,6 +18,8 @@
   .optRow input[type=radio] { width: 22px; height: 22px; accent-color: var(--green); }
   .sw { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: none; font-size: 18px; }
   .hint { color: var(--muted); font-size: 15px; }
+  .listBox { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; color: var(--muted); }
+  .listBox input { width: 18px; height: 18px; accent-color: var(--cyan); }
   .fieldLabel { display: block; font-size: 14px; font-weight: 800; color: var(--muted); margin: 12px 0 4px; }
   .iconBtn { border: none; background: var(--bg); border-radius: 10px; padding: 7px 11px; font-size: 16px; }
   #bar { position: sticky; bottom: 0; background: rgba(238,244,247,.96); padding: 14px 0; border-top: 3px solid var(--line);
@@ -55,7 +57,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
   import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-  import { firebaseConfig, colours, textOn, shapes, labelsFor, normKey } from "./common.js";
+  import { firebaseConfig, colours, textOn, shapes, labelsFor, normKey, useList } from "./common.js";
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -64,7 +66,7 @@
 
   let items = [];
   let dirty = false;
-  const blank = (type) => ({ type, text: "", image: "", revealImage: "", duration: 20, options: ["", "", "", ""], correct: 0 });
+  const blank = (type) => ({ type, text: "", image: "", revealImage: "", list: false, duration: 20, options: ["", "", "", ""], correct: 0 });
 
   onAuthStateChanged(auth, (u) => {
     const ok = !!u && !u.isAnonymous;
@@ -90,7 +92,7 @@
       const opts = tf ? ["", "", "", ""] : labelsFor(q).slice(0, 4);
       while (opts.length < 4) opts.push("");
       const k = normKey(kv[n]);
-      return { type: tf ? "truefalse" : "multiple", text: q.text || "", image: q.image || "", revealImage: q.revealImage || "",
+      return { type: tf ? "truefalse" : "multiple", text: q.text || "", image: q.image || "", revealImage: q.revealImage || "", list: useList(q),
                duration: q.duration || 20, options: opts, correct: typeof k === "number" ? k : 0 };
     });
     dirty = false;
@@ -108,6 +110,7 @@
           <b>Q${idx + 1}</b>
           <select class="type"><option value="multiple">Multiple choice</option><option value="truefalse">True / False</option></select>
           <label title="Includes the 5 s reading time. Max points = seconds − 5">Seconds <input class="dur" type="number" min="10" max="120" style="width:70px"></label>
+          <label class="listBox" title="One answer per row instead of the 2 × 2 grid: good for long answers"><input class="list" type="checkbox"> Show answers as a list</label>
           <span style="flex:1"></span>
           <button class="up iconBtn" title="Move up">↑</button>
           <button class="down iconBtn" title="Move down">↓</button>
@@ -123,11 +126,14 @@
       const q = (s) => card.querySelector(s);
       q(".type").value = it.type;
       q(".dur").value = it.duration;
+      q(".list").checked = !!it.list;
+      q(".listBox").style.display = it.type === "truefalse" ? "none" : "";
       q(".text").value = it.text;
       q(".img").value = it.image;
       q(".rimg").value = it.revealImage || "";
       q(".type").onchange = (e) => { it.type = e.target.value; if (it.type === "truefalse" && it.correct > 1) it.correct = 0; changed(); draw(); };
       q(".dur").oninput = (e) => { it.duration = Number(e.target.value); changed(); };
+      q(".list").onchange = (e) => { it.list = e.target.checked; changed(); };
       q(".text").oninput = (e) => { it.text = e.target.value; changed(); };
       q(".img").oninput = (e) => { it.image = e.target.value; changed(); };
       q(".rimg").oninput = (e) => { it.revealImage = e.target.value; changed(); };
@@ -186,6 +192,7 @@
       if ((it.revealImage || "").trim()) q.revealImage = it.revealImage.trim();
       if (it.type === "multiple") {
         q.options = it.options.map((o) => o.trim());
+        q.list = !!it.list;                   // your choice: list (one column) or 2 × 2 grid
         if (q.options.some((o) => !o)) problems.push("Q" + n + ": fill in all four options");
       }
       qs[n] = q;

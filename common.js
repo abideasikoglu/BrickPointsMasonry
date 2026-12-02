@@ -14,11 +14,17 @@ export const firebaseConfig = {
 // Credit line, shown in the lobby, on the final leaderboard and on the phone join screen
 export const CREDIT = "Brick & Points Game, prepared by Dr. Abide Aşıkoğlu for Bend & Break Masonry Workshop 2026, TU Delft.";
 
-// Long answers: if any option is longer than this many characters, the options are shown
-// as a list (one column) on the projector and on phones, instead of a 2 × 2 grid.
+// List layout (one column) instead of the 2 × 2 grid, on the projector and on phones.
+// Chosen per question with the "Show answers as a list" tick box in the editor (saved as q.list).
+// Questions saved before that tick box existed fall back to the old automatic rule:
+// a list if any option is longer than LIST_LAYOUT_CHARS characters.
 export const LIST_LAYOUT_CHARS = 30;
-export function useList(q) {
+export function autoList(q) {
   return !!q && q.type !== "truefalse" && labelsFor(q).some((l) => String(l).length > LIST_LAYOUT_CHARS);
+}
+export function useList(q) {
+  if (!q || q.type === "truefalse") return false;
+  return typeof q.list === "boolean" ? q.list : autoList(q);
 }
 
 // Answer colours from the TU Delft palette: dark blue, orange, yellow, cyan.
