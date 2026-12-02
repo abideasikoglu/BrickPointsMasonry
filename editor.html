@@ -18,6 +18,7 @@
   .optRow input[type=radio] { width: 22px; height: 22px; accent-color: var(--green); }
   .sw { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: none; font-size: 18px; }
   .hint { color: var(--muted); font-size: 15px; }
+  .fieldLabel { display: block; font-size: 14px; font-weight: 800; color: var(--muted); margin: 12px 0 4px; }
   .iconBtn { border: none; background: var(--bg); border-radius: 10px; padding: 7px 11px; font-size: 16px; }
   #bar { position: sticky; bottom: 0; background: rgba(238,244,247,.96); padding: 14px 0; border-top: 3px solid var(--line);
          display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -63,7 +64,7 @@
 
   let items = [];
   let dirty = false;
-  const blank = (type) => ({ type, text: "", image: "", duration: 20, options: ["", "", "", ""], correct: 0 });
+  const blank = (type) => ({ type, text: "", image: "", revealImage: "", duration: 20, options: ["", "", "", ""], correct: 0 });
 
   onAuthStateChanged(auth, (u) => {
     const ok = !!u && !u.isAnonymous;
@@ -89,7 +90,7 @@
       const opts = tf ? ["", "", "", ""] : labelsFor(q).slice(0, 4);
       while (opts.length < 4) opts.push("");
       const k = normKey(kv[n]);
-      return { type: tf ? "truefalse" : "multiple", text: q.text || "", image: q.image || "",
+      return { type: tf ? "truefalse" : "multiple", text: q.text || "", image: q.image || "", revealImage: q.revealImage || "",
                duration: q.duration || 20, options: opts, correct: typeof k === "number" ? k : 0 };
     });
     dirty = false;
@@ -113,17 +114,23 @@
           <button class="del iconBtn" title="Delete">🗑</button>
         </header>
         <p><textarea class="text" placeholder="Question text"></textarea></p>
-        <p><input class="img wide" type="text" placeholder="Image link (optional), e.g. images/beam.png"></p>
+        <label class="fieldLabel">Image during the question (optional)</label>
+        <input class="img wide" type="text" placeholder="e.g. images/beam.png">
+        <label class="fieldLabel">Image after the reveal: "what really happens" (optional)</label>
+        <input class="rimg wide" type="text" placeholder="e.g. images/beam-result.png">
+        <div style="height:6px"></div>
         <div class="opts"></div>`;
       const q = (s) => card.querySelector(s);
       q(".type").value = it.type;
       q(".dur").value = it.duration;
       q(".text").value = it.text;
       q(".img").value = it.image;
+      q(".rimg").value = it.revealImage || "";
       q(".type").onchange = (e) => { it.type = e.target.value; if (it.type === "truefalse" && it.correct > 1) it.correct = 0; changed(); draw(); };
       q(".dur").oninput = (e) => { it.duration = Number(e.target.value); changed(); };
       q(".text").oninput = (e) => { it.text = e.target.value; changed(); };
       q(".img").oninput = (e) => { it.image = e.target.value; changed(); };
+      q(".rimg").oninput = (e) => { it.revealImage = e.target.value; changed(); };
       q(".up").onclick = () => { if (idx > 0) { [items[idx - 1], items[idx]] = [items[idx], items[idx - 1]]; changed(); draw(); } };
       q(".down").onclick = () => { if (idx < items.length - 1) { [items[idx + 1], items[idx]] = [items[idx], items[idx + 1]]; changed(); draw(); } };
       q(".del").onclick = () => { if (confirm("Delete Q" + (idx + 1) + "?")) { items.splice(idx, 1); changed(); draw(); } };
@@ -176,6 +183,7 @@
       const q = { type: it.type, text: it.text.trim(), duration: Math.max(10, Number(it.duration) || 20) };   // at least 5 s reading + 5 s answering
       if (!q.text) problems.push("Q" + n + ": the question text is empty");
       if (it.image.trim()) q.image = it.image.trim();
+      if ((it.revealImage || "").trim()) q.revealImage = it.revealImage.trim();
       if (it.type === "multiple") {
         q.options = it.options.map((o) => o.trim());
         if (q.options.some((o) => !o)) problems.push("Q" + n + ": fill in all four options");
