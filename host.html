@@ -49,21 +49,25 @@
               animation: pulse 1s ease-in-out infinite; }
 
   /* question */
-  #stage { gap: 28px; align-items: flex-start; }
+  #stage { gap: 28px; align-items: flex-start; height: calc(100vh - 56px); }
   #qtimer { position: fixed; top: 24px; left: 30px; min-width: 96px; height: 96px; padding: 0 20px; border-radius: 48px;
             background: var(--card); border: 6px solid var(--cyan); display: grid; place-items: center;
             font-size: 48px; font-weight: 900; box-shadow: var(--lift); }
   #qtimer.low { border-color: var(--orange); color: var(--orange); }
   #qtimer.over { font-size: 32px; border-color: var(--ink); }
-  #main { flex: 1; padding-top: 0; padding-bottom: 70px; min-width: 0; }
+  /* the question column fills the screen height; the image takes whatever space is left over */
+  #main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; padding-bottom: 70px; }
+  #main > * { flex: none; }
   /* image ABOVE the question; at the reveal it can be swapped for a "what really happens" figure */
-  #imgCol { display: none; justify-content: center; align-items: flex-start; gap: 18px; margin: 0 0 16px; }
-  #imgCol figure { margin: 0; position: relative; min-width: 0; flex: 0 1 auto; }
-  #imgCol img { display: block; max-width: 100%; max-height: 28vh; object-fit: contain; border-radius: var(--radius);
+  #main > #imgCol { display: none; flex: 1 1 0; min-height: 140px; justify-content: center; align-items: stretch; gap: 18px; margin: 0 0 16px; }
+  #imgCol figure { margin: 0; position: relative; min-width: 0; flex: 0 1 auto; display: flex; align-items: center; justify-content: center; }
+  #imgCol img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius);
                 background: var(--card); box-shadow: var(--lift); padding: 8px; }
   #figR img { box-shadow: 0 0 0 6px var(--green), var(--lift); }
-  #imgTag { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); white-space: nowrap;
-            background: var(--green); color: #fff; font-size: 20px; }
+  /* "What really happens" label sits ABOVE the result figure, not on top of it */
+  #figR { flex-direction: column; justify-content: flex-start; gap: 8px; }
+  #figR img { max-height: calc(100% - 48px); }
+  #imgTag { order: -1; white-space: nowrap; background: var(--green); color: #fff; font-size: 20px; padding: 4px 16px; }
   #qtext.long { font-size: 40px; }
   #stage.hasImg #qtext { font-size: 36px; padding: 16px 28px; margin-bottom: 16px; }
   #stage.hasImg #qtext.long { font-size: 30px; }
@@ -76,7 +80,6 @@
              border-left: 10px solid var(--green); }
   #explain b { color: var(--green); font-weight: 900; }
   #stage.hasImg #explain { margin-top: 12px; padding: 10px 18px; font-size: 21px; }
-  #stage.hasImg.explaining #imgCol img { max-height: 22vh; }   /* make room for the explanation */
   #qnum { height: 96px; margin: -4px 0 14px; display: flex; align-items: center; justify-content: center; }
   #qnum span { color: var(--muted); }
   #qtext { text-align: center; font-size: 50px; line-height: 1.2; margin: 0 0 30px; padding: 30px 36px; }
