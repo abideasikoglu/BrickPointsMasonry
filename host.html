@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brick & Points – Projector</title>
+<title>Quiz – Projector</title>
 <link rel="stylesheet" href="common.css">
 <style>
   body { padding: 28px 36px; }
@@ -64,6 +64,8 @@
   #opts { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
   #opts .opt { font-size: 42px; padding: 26px 28px; min-height: 160px; }
   #opts .opt { position: relative; }
+  #opts.list { grid-template-columns: 1fr; gap: 14px; }
+  #opts.list .opt { font-size: 32px; min-height: 0; padding: 16px 24px; }
   #opts .opt.wrong { transform: scale(.97); }
   #opts .opt.wrong::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(238,244,247,.78); }
   #opts .opt.right { box-shadow: 0 0 0 8px var(--green), 0 6px 0 rgba(12,35,64,.22); }
@@ -186,7 +188,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
   import { getDatabase, ref, onValue, set, update, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-  import { firebaseConfig, CREDIT, colours, textOn, shapes, GET_READY, REVEAL_DELAY, READ_TIME, labelsFor, normKey, pointsFor, rankPlayers } from "./common.js";
+  import { firebaseConfig, CREDIT, colours, textOn, shapes, GET_READY, REVEAL_DELAY, READ_TIME, useList, labelsFor, normKey, pointsFor, rankPlayers } from "./common.js";
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -407,6 +409,7 @@
 
     const opts = $("opts");
     opts.innerHTML = "";
+    opts.classList.toggle("list", useList(q));          // long answers: one column instead of 2 × 2
     if (key === "question" && now() - state.startedAt < (GET_READY + READ_TIME) * 1000) opts.style.visibility = "hidden";
     const boxes = labelsFor(q).map((label, i) => {
       const d = document.createElement("div");

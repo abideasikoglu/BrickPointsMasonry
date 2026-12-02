@@ -24,6 +24,8 @@
   #clock svg { width: 34vw; max-width: 170px; height: auto; }
   #buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
   #buttons .opt { font-size: 6vw; height: 22vh; padding: 10px 12px; }
+  #buttons.list { grid-template-columns: 1fr; gap: 10px; }
+  #buttons.list .opt { height: auto; min-height: 11vh; font-size: 4.6vw; padding: 12px 14px; }
   #buttons .opt:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(12,35,64,.22); }
   #feedback { display: none; max-width: 480px; margin: 16px auto; padding: 18px 20px; }
   #feedback h2 { font-size: 22px; }
@@ -64,7 +66,7 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
   import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
   import { getDatabase, ref, set, onValue, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-  import { firebaseConfig, CREDIT, colours, textOn, shapes, GET_READY, READ_TIME, labelsFor, ordinal } from "./common.js";
+  import { firebaseConfig, CREDIT, colours, textOn, shapes, GET_READY, READ_TIME, useList, labelsFor, ordinal } from "./common.js";
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -210,6 +212,7 @@
         const reading = key === "reading";
         text = settings.showText === false ? "Look at the screen!" : q.text;
         if (reading) break;                     // options only appear once answering opens
+        $("buttons").classList.toggle("list", useList(q));   // same layout as the projector
         labelsFor(q).forEach((label, i) => {
           const b = document.createElement("button");
           b.className = "opt";

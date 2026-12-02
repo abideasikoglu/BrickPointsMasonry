@@ -14,6 +14,13 @@ export const firebaseConfig = {
 // Credit line, shown in the lobby, on the final leaderboard and on the phone join screen
 export const CREDIT = "Brick & Points Game, prepared by Dr. Abide Aşıkoğlu for Bend & Break Masonry Workshop 2026, TU Delft.";
 
+// Long answers: if any option is longer than this many characters, the options are shown
+// as a list (one column) on the projector and on phones, instead of a 2 × 2 grid.
+export const LIST_LAYOUT_CHARS = 30;
+export function useList(q) {
+  return !!q && q.type !== "truefalse" && labelsFor(q).some((l) => String(l).length > LIST_LAYOUT_CHARS);
+}
+
 // Answer colours from the TU Delft palette: dark blue, orange, yellow, cyan.
 // Chosen so all four stay distinct for red-green and blue-yellow colour blindness (the shapes help too).
 export const colours = ["#0C2340", "#EC6842", "#FFB81C", "#00A6D6"];
