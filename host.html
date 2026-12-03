@@ -434,9 +434,9 @@
     showAnswered();
     $("qnum").innerHTML = '<span class="pill">Question ' + n + ' <span>of ' + (state.total || Object.keys(questions).length) + '</span></span>';
     $("qtext").textContent = q.text;
-    // Image above the question. At the reveal, an optional "what really happens" figure appears NEXT TO it.
+    // Image above the question. At the reveal, an optional "what really happens" figure REPLACES it.
     const after = key === "revealed" && q.revealImage;
-    $("figQ").style.display = q.image ? "" : "none";
+    $("figQ").style.display = q.image && !after ? "" : "none";
     if (q.image) $("qimg").src = q.image;
     $("figR").style.display = after ? "" : "none";
     if (after) $("rimg").src = q.revealImage;
