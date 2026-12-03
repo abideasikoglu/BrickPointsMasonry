@@ -21,11 +21,15 @@
   #status.bad { background: #FBE3DF; box-shadow: 0 6px 0 var(--red); }
   #status.big { font-size: 28px; }
   #clock { display: none; margin: 4px auto 0; }
-  #clock svg { width: 34vw; max-width: 170px; height: auto; }
-  #buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
-  #buttons .opt { font-size: 6vw; height: 22vh; padding: 10px 12px; }
-  #buttons.list { grid-template-columns: 1fr; gap: 10px; }
-  #buttons.list .opt { height: auto; min-height: 11vh; font-size: 4.6vw; padding: 12px 14px; }
+  #clock svg { width: 24vw; max-width: 120px; height: auto; }
+  /* minmax(0, 1fr): the two columns always share the screen width, even with long words */
+  #buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  #buttons .opt { min-width: 0; font-size: clamp(16px, 4.8vw, 26px); height: auto; min-height: 15vh; padding: 10px;
+                  line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+  #buttons .opt .label { min-width: 0; }
+  #buttons.list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #buttons.list .opt { min-height: 9vh; font-size: clamp(15px, 4.2vw, 22px); padding: 12px 14px; }
+  html, body { overflow-x: hidden; }   /* safety net: never let the page get wider than the phone */
   #buttons .opt:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(12,35,64,.22); }
   #feedback { display: none; max-width: 480px; margin: 16px auto; padding: 18px 20px; }
   #feedback h2 { font-size: 22px; }
